@@ -1,0 +1,578 @@
+// pages/Customers.tsx
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Card,
+  Row,
+  Col,
+  Statistic,
+  Table,
+  Tag,
+  Button,
+  Space,
+  Input,
+  Select,
+  DatePicker,
+  Tooltip,
+  message,
+  Spin,
+  Empty,
+  Divider,
+  Avatar,
+  Badge,
+  InputNumber,
+  Modal,
+  Descriptions,
+} from "antd";
+import {
+  UserOutlined,
+  PhoneOutlined,
+  MailOutlined,
+  EnvironmentOutlined,
+  BankOutlined,
+  DollarOutlined,
+  FilterOutlined,
+  ReloadOutlined,
+  EyeOutlined,
+  CopyOutlined,
+  SearchOutlined,
+  CalendarOutlined,
+  IdcardOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  ClockCircleOutlined,
+  ArrowRightOutlined,
+  BarChartOutlined,
+  TeamOutlined,
+} from "@ant-design/icons";
+import type { ColumnsType } from "antd/es/table";
+import dayjs from 'dayjs';
+import { useGetCompaniesQuery, useGetCustomersQuery } from "../../store/authApi";
+
+const { Search } = Input;
+const { Option } = Select;
+const { RangePicker } = DatePicker;
+
+interface FilterState {
+  account_number: string | undefined;
+}
+
+const Customers = () => {
+  const navigate = useNavigate();
+  
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  
+  // Filters - Only account number filter
+  const [accountNumberFilter, setAccountNumberFilter] = useState("");
+  
+  // States
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [isDetailModalVisible, setIsDetailModalVisible] = useState(false);
+  const [appliedFilters, setAppliedFilters] = useState<FilterState>({
+    account_number: undefined,
+  });
+  
+  // API Calls
+  const { 
+    data: customersResponse, 
+    isLoading: isCustomersLoading,
+    isFetching: isCustomersFetching,
+    refetch: refetchCustomers 
+  } = useGetCustomersQuery({
+    page: currentPage,
+    pageSize: pageSize,
+    sortOrder: 'desc',
+    ...(appliedFilters.account_number && { account_number: appliedFilters.account_number }),
+  });
+
+  // Get merchants for filter dropdown
+  const { data: merchantsResponse } = useGetCompaniesQuery({
+    page: 1,
+    pageSize: 100,
+  });
+
+  // Extract data
+  const customers = customersResponse?.data.data || [];
+  const totalCustomers = customersResponse?.data.total || 0;
+  const merchants = merchantsResponse?.data.data || [];
+
+  // Calculate stats
+  const totalBalance = customers.reduce((sum, c) => sum + c.balance, 0);
+  const activeCustomers = customers.filter(c => c.status === 'active').length;
+  const inactiveCustomers = customers.filter(c => c.status === 'inactive').length;
+  const tier1Customers = customers.filter(c => c.tier === 1).length;
+  const tier2Customers = customers.filter(c => c.tier === 2).length;
+  const tier3Customers = customers.filter(c => c.tier === 3).length;
+
+  const getStatusTag = (status: string) => {
+    switch (status?.toLowerCase()) {
+      case "active":
+        return <Tag icon={<CheckCircleOutlined />} color="success">Active</Tag>;
+      case "inactive":
+        return <Tag icon={<CloseCircleOutlined />} color="error">Inactive</Tag>;
+      case "pending":
+        return <Tag icon={<ClockCircleOutlined />} color="warning">Pending</Tag>;
+      default:
+        return <Tag color="default">{status || "Unknown"}</Tag>;
+    }
+  };
+
+  const getTierTag = (tier: number) => {
+    const tierColors = {
+      1: 'blue',
+      2: 'green',
+      3: 'purple',
+      4: 'orange',
+      5: 'red'
+    };
+    return <Tag color={tierColors[tier as keyof typeof tierColors] || 'default'}>Tier {tier}</Tag>;
+  };
+
+  const handleCopyToClipboard = (text: string, messageText: string) => {
+    navigator.clipboard.writeText(text);
+    message.success(`${messageText} copied to clipboard!`);
+  };
+
+  const handleViewCustomerDetails = (customer: Customer) => {
+    setSelectedCustomer(customer);
+    setIsDetailModalVisible(true);
+  };
+
+  const handleNavigateToCustomer = (customer: Customer) => {
+    if (customer.parent_company_id) {
+      navigate(`/merchants/${customer.parent_company_id}/accounts/${customer.id}`, {
+        state: { customer }
+      });
+    } else {
+      message.warning("Cannot navigate: No merchant associated with this customer");
+    }
+  };
+
+  const handleRefresh = () => {
+    refetchCustomers();
+    message.success("Customers refreshed!");
+  };
+
+  const handleTableChange = (pagination: any) => {
+    setCurrentPage(pagination.current);
+    setPageSize(pagination.pageSize);
+  };
+
+  const applyFilters = () => {
+    const filters: FilterState = {
+      account_number: accountNumberFilter ? accountNumberFilter : undefined,
+    };
+    
+    setAppliedFilters(filters);
+    setCurrentPage(1);
+    message.success("Filters applied!");
+  };
+
+  const resetFilters = () => {
+    setAccountNumberFilter("");
+    
+    setAppliedFilters({
+      account_number: undefined,
+    });
+    
+    setCurrentPage(1);
+    message.info("All filters cleared");
+  };
+
+  const hasActiveFilters = appliedFilters.account_number;
+
+  const customerColumns: ColumnsType<Customer> = [
+    {
+      title: "Customer",
+      key: "customer",
+      width: 200,
+      render: (_, record) => (
+        <div className="flex items-center gap-3">
+          <Avatar 
+            size={40} 
+            icon={<UserOutlined />} 
+            className="bg-blue-100 text-blue-600"
+          />
+          <div>
+            <div className="font-semibold">
+              {record.first_name} {record.last_name}
+            </div>
+            {record.middle_name && (
+              <div className="text-xs text-gray-500">{record.middle_name}</div>
+            )}
+            {record.business_Name && (
+              <div className="text-xs text-blue-600">{record.business_Name}</div>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: "Account Number",
+      dataIndex: "account_number",
+      key: "account_number",
+      width: 140,
+      render: (text) => (
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-sm font-bold">{text}</span>
+          <Tooltip title="Copy account number">
+            <Button
+              type="text"
+              icon={<CopyOutlined />}
+              size="small"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleCopyToClipboard(text, "Account number");
+              }}
+            />
+          </Tooltip>
+        </div>
+      ),
+    },
+    {
+      title: "Contact",
+      key: "contact",
+      width: 180,
+      render: (_, record) => (
+        <div className="space-y-1">
+          <div className="flex items-center gap-1 text-sm">
+            <PhoneOutlined className="text-gray-400 text-xs" />
+            <span>{record.phone_number}</span>
+          </div>
+          {record.email && (
+            <div className="flex items-center gap-1 text-sm text-gray-500">
+              <MailOutlined className="text-gray-400 text-xs" />
+              <span className="truncate max-w-[150px]">{record.email}</span>
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      title: "Location",
+      key: "location",
+      width: 150,
+      render: (_, record) => (
+        <div className="text-sm">
+          <div className="flex items-center gap-1">
+            <EnvironmentOutlined className="text-gray-400 text-xs" />
+            <span>{record.state}</span>
+          </div>
+          <div className="text-xs text-gray-500">{record.lga}</div>
+        </div>
+      ),
+    },
+    {
+      title: "Tier",
+      dataIndex: "tier",
+      key: "tier",
+      width: 80,
+      render: (tier) => getTierTag(tier),
+      sorter: (a, b) => a.tier - b.tier,
+    },
+    {
+      title: "Status",
+      dataIndex: "status",
+      key: "status",
+      width: 100,
+      render: (status) => getStatusTag(status),
+    },
+    {
+      title: "Created",
+      dataIndex: "date_created",
+      key: "date_created",
+      width: 120,
+      render: (date) => (
+        <div className="text-sm">
+          {dayjs(date).format("MMM DD, YYYY")}
+        </div>
+      ),
+      sorter: (a, b) => dayjs(a.date_created).unix() - dayjs(b.date_created).unix(),
+    },
+    {
+      title: "Actions",
+      key: "actions",
+      width: 120,
+      render: (_, record) => (
+        <Space>
+          <Tooltip title="View Details">
+            <Button
+              type="primary"
+              icon={<EyeOutlined />}
+              size="small"
+              onClick={() => handleViewCustomerDetails(record)}
+            />
+          </Tooltip>
+        </Space>
+      ),
+    },
+  ];
+
+  return (
+    <div className="p-6 bg-gray-50 min-h-screen">
+      {/* Header */}
+      <div className="mb-6">
+        <div className="flex justify-between items-start mb-4">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">All Virtual Accounts</h1>
+            <p className="text-gray-600">Manage and view all customers across the platform</p>
+          </div>
+          <Button
+            icon={<ReloadOutlined />}
+            onClick={handleRefresh}
+            loading={isCustomersFetching}
+          >
+            Refresh
+          </Button>
+        </div>
+
+        {/* Stats */}
+        <Row gutter={16} className="mb-6">
+            <Card className="h-full w-full">
+              <Statistic
+                title="Total Accounts"
+                value={totalCustomers}
+                prefix={<TeamOutlined />}
+                valueStyle={{ color: '#1890ff', fontSize: '24px' }}
+              />
+            </Card>
+        </Row>
+
+        {/* Main Content */}
+        <Card>
+          <div className="mb-6">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900">Customer List</h3>
+                <p className="text-gray-600">
+                  {hasActiveFilters ? "Filtered customers" : "All customers"}
+                  {hasActiveFilters && (
+                    <Button type="link" size="small" onClick={resetFilters} className="ml-2">
+                      Clear filters
+                    </Button>
+                  )}
+                </p>
+              </div>
+              <Space wrap className="w-full lg:w-auto">
+                <Search
+                  placeholder="Search by account number..."
+                  allowClear
+                  style={{ width: 300 }}
+                  value={accountNumberFilter}
+                  onChange={(e) => setAccountNumberFilter(e.target.value)}
+                  onSearch={applyFilters}
+                  suffix={<SearchOutlined />}
+                />
+                <Button
+                  icon={<FilterOutlined />}
+                  onClick={applyFilters}
+                  type="primary"
+                >
+                  Apply Filter
+                </Button>
+                <Button onClick={resetFilters} disabled={!hasActiveFilters}>
+                  Reset
+                </Button>
+              </Space>
+            </div>
+
+            {/* Filters Section - Only Account Number Filter */}
+            <div className="mb-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="lg:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <BankOutlined className="mr-2" />
+                    Account Number
+                  </label>
+                  <Input
+                    placeholder="Enter exact account number to filter"
+                    value={accountNumberFilter}
+                    onChange={(e) => setAccountNumberFilter(e.target.value)}
+                    allowClear
+                    style={{ width: '100%' }}
+                    prefix={<BankOutlined />}
+                  />
+                </div>
+              </div>
+              <div className="mt-2 text-xs text-gray-500">
+                Enter exact account number to filter customers. Only one filter available.
+              </div>
+            </div>
+
+            {/* Active Filters Display */}
+            {hasActiveFilters && (
+              <div className="mb-4 p-3 bg-blue-50 rounded-lg">
+                <div className="flex flex-wrap gap-2 items-center">
+                  <span className="text-sm font-medium text-blue-700">Active Filter:</span>
+                  {appliedFilters.account_number && (
+                    <Tag color="blue" closable onClose={() => {
+                      setAccountNumberFilter('');
+                      setAppliedFilters(prev => ({ ...prev, account_number: undefined }));
+                    }}>
+                      Account Number: {appliedFilters.account_number}
+                    </Tag>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <Divider />
+
+          {/* Customers Table */}
+          {isCustomersLoading ? (
+            <div className="py-12">
+              <Spin tip="Loading customers..." />
+            </div>
+          ) : customers.length === 0 ? (
+            <Empty description="No customers found">
+              {hasActiveFilters ? (
+                <Button type="primary" onClick={resetFilters}>
+                  Clear Filter
+                </Button>
+              ) : (
+                <p className="text-gray-500">No customers available</p>
+              )}
+            </Empty>
+          ) : (
+            <>
+              <div className="mb-4 text-sm text-gray-500">
+                Showing {customers.length} of {totalCustomers} customers
+                {hasActiveFilters && " (filtered)"}
+              </div>
+              <Table
+                columns={customerColumns}
+                dataSource={customers}
+                pagination={{
+                  current: currentPage,
+                  pageSize: pageSize,
+                  total: totalCustomers,
+                  showSizeChanger: true,
+                  showQuickJumper: true,
+                  showTotal: (total, range) => 
+                    `${range[0]}-${range[1]} of ${total} customers`,
+                }}
+                onChange={handleTableChange}
+                rowKey="id"
+                size="middle"
+                scroll={{ x: 1200 }}
+                loading={isCustomersFetching}
+                onRow={(record) => ({
+                  onClick: () => handleViewCustomerDetails(record),
+                  style: { cursor: 'pointer' }
+                })}
+              />
+            </>
+          )}
+        </Card>
+      </div>
+
+      {/* Customer Details Modal */}
+      <Modal
+        title="Customer Details"
+        open={isDetailModalVisible}
+        onCancel={() => setIsDetailModalVisible(false)}
+        footer={[
+          <Button key="close" onClick={() => setIsDetailModalVisible(false)}>
+            Close
+          </Button>,
+        ]}
+        width={700}
+      >
+        {selectedCustomer && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-4 mb-4">
+              <Avatar size={64} icon={<UserOutlined />} className="bg-blue-100 text-blue-600" />
+              <div>
+                <h3 className="text-xl font-bold">
+                  {selectedCustomer.first_name} {selectedCustomer.last_name}
+                </h3>
+                <p className="text-gray-600">{selectedCustomer.customer_Name}</p>
+                <div className="flex gap-2 mt-2">
+                  {getStatusTag(selectedCustomer.status)}
+                  {getTierTag(selectedCustomer.tier)}
+                </div>
+              </div>
+            </div>
+
+            <Descriptions column={2} bordered size="small">
+              <Descriptions.Item label="Account Number">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono font-bold">{selectedCustomer.account_number}</span>
+                  <Tooltip title="Copy account number">
+                    <Button
+                      type="text"
+                      icon={<CopyOutlined />}
+                      size="small"
+                      onClick={() => handleCopyToClipboard(selectedCustomer.account_number, "Account number")}
+                    />
+                  </Tooltip>
+                </div>
+              </Descriptions.Item>
+              
+              {/* <Descriptions.Item label="Balance">
+                <div className="font-bold text-lg">
+                  ₦{selectedCustomer.balance.toLocaleString()}
+                </div>
+              </Descriptions.Item> */}
+              
+              <Descriptions.Item label="Phone">
+                <div className="flex items-center gap-1">
+                  <PhoneOutlined />
+                  <span>{selectedCustomer.phone_number}</span>
+                </div>
+              </Descriptions.Item>
+              
+              <Descriptions.Item label="Email">
+                <div className="flex items-center gap-1">
+                  <MailOutlined />
+                  <span>{selectedCustomer.email || 'N/A'}</span>
+                </div>
+              </Descriptions.Item>
+              
+              <Descriptions.Item label="Date of Birth">
+                {selectedCustomer.date_of_birth}
+              </Descriptions.Item>
+              
+              <Descriptions.Item label="Created Date">
+                {dayjs(selectedCustomer.date_created).format("MMM DD, YYYY hh:mm A")}
+              </Descriptions.Item>
+              
+              <Descriptions.Item label="Address" span={2}>
+                {selectedCustomer.address}
+              </Descriptions.Item>
+              
+              <Descriptions.Item label="Location">
+                {selectedCustomer.lga}, {selectedCustomer.state}
+              </Descriptions.Item>
+              
+              <Descriptions.Item label="Street">
+                {selectedCustomer.street}
+              </Descriptions.Item>
+              
+              <Descriptions.Item label="Business Name">
+                {selectedCustomer.business_Name || 'N/A'}
+              </Descriptions.Item>
+              
+              <Descriptions.Item label="Collections Account">
+                {selectedCustomer.collections_Account || 'N/A'}
+              </Descriptions.Item>
+              
+              {selectedCustomer.isAgent !== null && (
+                <Descriptions.Item label="Is Agent">
+                  <Tag color={selectedCustomer.isAgent ? 'green' : 'default'}>
+                    {selectedCustomer.isAgent ? 'Yes' : 'No'}
+                  </Tag>
+                </Descriptions.Item>
+              )}
+            </Descriptions>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+};
+
+export default Customers;

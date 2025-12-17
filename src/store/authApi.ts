@@ -1,0 +1,423 @@
+// store/authApi.ts
+import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+
+// Login Types
+export interface LoginRequest {
+  email: string
+  password: string
+}
+
+export interface LoginResponse {
+  statuscode: string
+  statusmessage: string
+  role: string | null
+  status: string | null
+  staffName: string | null
+  department: string | null
+  staffId: string | null
+  branch: string | null
+}
+
+// Company Types
+export interface Company {
+  id: string
+  parent_id: string
+  collections_Account: string | null
+  parent_name: string
+  isAgent: boolean | null
+  email?: string
+  phone?: string
+  address?: string
+  status?: string
+  business_name?: string
+  created_at?: string
+  updated_at?: string
+  description?: string
+  website?: string
+  location?: string
+  verified?: boolean
+}
+
+export interface CompaniesResponse {
+  statusCode: string
+  statusMessage: string
+  data: {
+    data: Company[]
+    total: number
+    page: number
+    pageSize: number
+  }
+}
+
+export interface CompaniesRequest {
+  page?: number
+  pageSize?: number
+  parent_name?: string
+  parent_id?: string
+  sortBy?: string
+  sortOrder?: 'asc' | 'desc'
+  search?: string
+}
+
+// Customer Types
+export interface Customer {
+  id: string
+  account_number: string
+  first_name: string
+  last_name: string
+  middle_name: string | null
+  status: string
+  tier: number
+  parent_company_id: string
+  balance: number
+  phone_number: string
+  date_of_birth: string
+  address: string
+  date_created: string
+  date_time_created: string
+  lga: string
+  state: string
+  street: string
+  email: string
+  customer_Name: string
+  upgrade_Status: string | null
+  collections_Account: string | null
+  deleted: boolean | null
+  isAgent: boolean
+  expiresAt: string | null
+  isUsed: boolean | null
+  merchantId: string | null
+  business_Name: string
+}
+
+export interface CustomersResponse {
+  statusCode: string
+  statusMessage: string
+  data: {
+    data: Customer[]
+    total: number
+    page: number
+    pageSize: number
+  }
+}
+
+export interface CustomersRequest {
+  page?: number
+  pageSize?: number
+  parent_company_id?: string
+  sortBy?: string
+  sortOrder?: 'asc' | 'desc'
+  account_number?: string
+  first_name?: string
+  last_name?: string
+  phone_number?: string
+  account_status?: string
+  tier?: string
+}
+
+// Transaction Types
+export interface Transaction {
+  id: string
+  customer_id: string
+  originator_account_number: string
+  originator_account_name: string
+  beneficiary_account_number: string
+  beneficiary_account_name: string
+  narration: string
+  amount: number
+  status: string
+  transaction_type: "Credit" | "Debit"
+  date_created_time: string
+  transaction_id: string
+  parentId: string
+  activityType: string
+}
+
+export interface TransactionsResponse {
+  statusCode: string
+  statusMessage: string
+  data: {
+    data: Transaction[]
+    total: number
+    page: number
+    pageSize: number
+  }
+}
+
+export interface TransactionsRequest {
+  page?: number
+  pageSize?: number
+  customer_id?: string
+  parent_id?: string
+  sortBy?: string
+  sortOrder?: 'asc' | 'desc'
+  transaction_type?: "Credit" | "Debit"
+  status?: string
+  start_date?: string
+  end_date?: string
+  search?: string
+}
+
+export interface ApiError {
+  status: number
+  data: {
+    statuscode?: string
+    statusmessage?: string
+    error?: string
+  }
+}
+
+export interface AllTransactionsRequest {
+  page?: number;
+  pageSize?: number;
+  customer_id?: string;
+  parent_id?: string;
+  merchant_id?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  transaction_type?: "Credit" | "Debit";
+  status?: string;
+  start_date?: string;
+  end_date?: string;
+  search?: string;
+  originator_account_number?: string;
+  beneficiary_account_number?: string;
+  min_amount?: number;
+  max_amount?: number;
+}
+
+// Create API
+export const api = createApi({
+  reducerPath: 'api',
+  baseQuery: fetchBaseQuery({
+    baseUrl: 'http://10.11.200.44/TrustWalletDashboardAPI/api/',
+    prepareHeaders: (headers) => {
+      headers.set('Content-Type', 'application/json')
+      const token = sessionStorage.getItem('token') || localStorage.getItem('token')
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`)
+      }
+      return headers
+    },
+  }),
+  tagTypes: ['Companies', 'Auth', 'Customers', 'Transactions'],
+  endpoints: (builder) => ({
+    // Login endpoint
+    login: builder.mutation<LoginResponse, LoginRequest>({
+      query: (credentials) => ({
+        url: 'users/login',
+        method: 'POST',
+        body: credentials,
+      }),
+      transformResponse: (response: LoginResponse) => {
+        if (response.statuscode === "00") {
+          const userData = {
+            staffId: response.staffId,
+            staffName: response.staffName,
+            role: response.role,
+            department: response.department,
+            branch: response.branch,
+            status: response.status
+          }
+          sessionStorage.setItem('user', JSON.stringify(userData))
+          
+          const token = `auth-token-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+          sessionStorage.setItem('token', token)
+        }
+        return response
+      },
+      transformErrorResponse: (response: { status: number; data: any }) => {
+        return {
+          status: response.status,
+          data: response.data,
+        }
+      },
+      invalidatesTags: ['Auth'],
+    }),
+
+    // Get companies with pagination
+    getCompanies: builder.query<CompaniesResponse, CompaniesRequest>({
+      query: (params) => {
+        const { page = 1, pageSize = 10, parent_name, parent_id, sortBy, sortOrder, search } = params
+        
+        const queryParams = new URLSearchParams()
+        queryParams.append('page', page.toString())
+        queryParams.append('pageSize', pageSize.toString())
+        
+        if (parent_name) queryParams.append('parent_name', parent_name)
+        if (parent_id) queryParams.append('parent_id', parent_id)
+        if (sortBy) queryParams.append('sortBy', sortBy)
+        if (sortOrder) queryParams.append('sortOrder', sortOrder)
+        if (search) queryParams.append('search', search)
+        
+        const url = `companies?${queryParams.toString()}`
+        console.log('Companies API URL:', url)
+        return {
+          url,
+          method: 'GET',
+        }
+      },
+      providesTags: ['Companies'],
+    }),
+
+    // Get customers endpoint
+    getCustomers: builder.query<CustomersResponse, CustomersRequest>({
+      query: (params) => {
+        const { 
+          page = 1, 
+          pageSize = 10, 
+          parent_company_id, 
+          sortBy, 
+          sortOrder,
+          account_number,
+          first_name,
+          last_name,
+          phone_number,
+          account_status,
+          tier
+        } = params
+        
+        const queryParams = new URLSearchParams()
+        queryParams.append('page', page.toString())
+        queryParams.append('pageSize', pageSize.toString())
+        
+        if (parent_company_id) queryParams.append('parent_company_id', parent_company_id)
+        if (sortBy) queryParams.append('sortBy', sortBy)
+        if (sortOrder) queryParams.append('sortOrder', sortOrder)
+        if (account_number) queryParams.append('account_number', account_number)
+        if (first_name) queryParams.append('first_name', first_name)
+        if (last_name) queryParams.append('last_name', last_name)
+        if (phone_number) queryParams.append('phone_number', phone_number)
+        if (account_status) queryParams.append('account_status', account_status)
+        if (tier) queryParams.append('tier', tier)
+        
+        const url = `customers?${queryParams.toString()}`
+        console.log('Customers API URL:', url)
+        return {
+          url,
+          method: 'GET',
+        }
+      },
+      providesTags: (result) =>
+        result 
+          ? [
+              ...result.data.data.map(({ id }) => ({ type: 'Customers' as const, id })),
+              { type: 'Customers', id: 'LIST' },
+            ]
+          : [{ type: 'Customers', id: 'LIST' }],
+    }),
+
+    // Get transactions endpoint
+    getTransactions: builder.query<TransactionsResponse, TransactionsRequest>({
+      query: (params) => {
+        const { 
+          page = 1, 
+          pageSize = 10, 
+          customer_id,
+          parent_id,
+          sortBy,
+          sortOrder = 'desc',
+          transaction_type,
+          status,
+          start_date,
+          end_date,
+          search
+        } = params
+        
+        const queryParams = new URLSearchParams()
+        queryParams.append('page', page.toString())
+        queryParams.append('pageSize', pageSize.toString())
+        
+        if (customer_id) queryParams.append('customer_id', customer_id)
+        if (parent_id) queryParams.append('parent_id', parent_id)
+        if (sortBy) queryParams.append('sortBy', sortBy)
+        if (sortOrder) queryParams.append('sortOrder', sortOrder)
+        if (transaction_type) queryParams.append('transaction_type', transaction_type)
+        if (status) queryParams.append('status', status)
+        if (start_date) queryParams.append('start_date', start_date)
+        if (end_date) queryParams.append('end_date', end_date)
+        if (search) queryParams.append('search', search)
+        
+        const url = `transactions?${queryParams.toString()}`
+        console.log('Transactions API URL:', url)
+        return {
+          url,
+          method: 'GET',
+        }
+      },
+      providesTags: (result) =>
+        result 
+          ? [
+              ...result.data.data.map(({ id }) => ({ type: 'Transactions' as const, id })),
+              { type: 'Transactions', id: 'LIST' },
+            ]
+          : [{ type: 'Transactions', id: 'LIST' }],
+    }),
+    // Get all transactions with comprehensive filtering
+    getAllTransactions: builder.query<TransactionsResponse, AllTransactionsRequest>({
+      query: (params) => {
+        const { 
+          page = 1, 
+          pageSize = 10, 
+          customer_id,
+          parent_id,
+          merchant_id,
+          sortBy,
+          sortOrder = 'desc',
+          transaction_type,
+          status,
+          start_date,
+          end_date,
+          search,
+          originator_account_number,
+          beneficiary_account_number,
+          min_amount,
+          max_amount
+        } = params
+        
+        const queryParams = new URLSearchParams()
+        queryParams.append('page', page.toString())
+        queryParams.append('pageSize', pageSize.toString())
+        
+        // Add all optional parameters
+        if (customer_id) queryParams.append('customer_id', customer_id)
+        if (parent_id) queryParams.append('parent_id', parent_id)
+        if (merchant_id) queryParams.append('merchant_id', merchant_id)
+        if (sortBy) queryParams.append('sortBy', sortBy)
+        if (sortOrder) queryParams.append('sortOrder', sortOrder)
+        if (transaction_type) queryParams.append('transaction_type', transaction_type)
+        if (status) queryParams.append('status', status)
+        if (start_date) queryParams.append('start_date', start_date)
+        if (end_date) queryParams.append('end_date', end_date)
+        if (search) queryParams.append('search', search)
+        if (originator_account_number) queryParams.append('originator_account_number', originator_account_number)
+        if (beneficiary_account_number) queryParams.append('beneficiary_account_number', beneficiary_account_number)
+        if (min_amount !== undefined) queryParams.append('min_amount', min_amount.toString())
+        if (max_amount !== undefined) queryParams.append('max_amount', max_amount.toString())
+        
+        const url = `transactions?${queryParams.toString()}`
+        console.log('All Transactions API URL:', url)
+        return {
+          url,
+          method: 'GET',
+        }
+      },
+      providesTags: (result) =>
+        result 
+          ? [
+              ...result.data.data.map(({ id }) => ({ type: 'Transactions' as const, id })),
+              { type: 'Transactions', id: 'ALL_LIST' },
+            ]
+          : [{ type: 'Transactions', id: 'ALL_LIST' }],
+    }),
+  }),
+})
+
+// Export hooks for usage in components
+export const {
+  useLoginMutation,
+  useGetCompaniesQuery,
+  useGetCustomersQuery,
+  useGetTransactionsQuery,
+  useGetAllTransactionsQuery,
+} = api
