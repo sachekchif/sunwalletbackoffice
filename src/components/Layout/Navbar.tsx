@@ -1,15 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  FiBell,
   FiSearch,
   FiX,
-  FiUser,
   FiSettings,
   FiEye,
   FiLogOut,
 } from "react-icons/fi";
-import { Drawer, Dropdown, Menu, Divider } from "antd";
+import { Drawer, Dropdown } from "antd";
 import { getSidebarItems } from "../../router/Router";
 import profile from "../../assets/images/black-ppl-img.jpg";
 import NotificationButton from "./notifications";
@@ -36,7 +34,7 @@ interface UserData {
   refreshToken: string;
 }
 
-const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
+const Topbar: React.FC<TopbarProps> = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [suggestions, setSuggestions] = useState<SidebarItem[]>([]);
   const [showNotifications, setShowNotifications] = useState<boolean>(false);
@@ -130,7 +128,7 @@ const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
     {
       key: 'profile-header',
       label: (
-        <div className="px-4 py-3 bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
+        <div className="px-4 py-3 bg-linear-to-r from-gray-50 to-gray-100 border-b border-gray-200">
           <div className="flex items-center space-x-3">
             <div className="relative">
               <img

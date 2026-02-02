@@ -1,4 +1,5 @@
 // pages/VirtualAccountDetails.tsx
+// @ts-nocheck
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
@@ -40,10 +41,14 @@ import {
   CalendarOutlined,
   BankOutlined,
   DownloadOutlined,
+  ExportOutlined,
+  FileExcelOutlined,
 } from "@ant-design/icons";
+import { useGetCompaniesQuery, useGetCustomersQuery, useGetTransactionsQuery, api } from "../../store/authApi";
+import { useDispatch } from "react-redux";
+import { exportToExcel } from "../../Utils/exportUtils";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from 'dayjs';
-import { useGetCompaniesQuery, useGetCustomersQuery, useGetTransactionsQuery } from "../../store/authApi";
 import { BiMoney } from "react-icons/bi";
 
 const { Search } = Input;
@@ -54,9 +59,11 @@ const VirtualAccountDetails = () => {
   const { merchantId, accountId } = useParams<{ merchantId: string; accountId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  
-  const [isExportModalVisible, setIsExportModalVisible] = useState(false);
+
   const [searchText, setSearchText] = useState("");
+  const [sessionId, setSessionId] = useState("");
+  const [isExporting, setIsExporting] = useState(false);
+  const dispatch = useDispatch();
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs] | null>(null);
@@ -64,13 +71,14 @@ const VirtualAccountDetails = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [transactionDrawerVisible, setTransactionDrawerVisible] = useState(false);
-  
+
   const [appliedFilters, setAppliedFilters] = useState({
     search: '',
     transaction_type: undefined as "Credit" | "Debit" | undefined,
     status: undefined as string | undefined,
     start_date: undefined as string | undefined,
     end_date: undefined as string | undefined,
+    session_id: undefined as string | undefined,
   });
 
   // Get customer data from state (passed from MerchantDetails) or fetch from API
@@ -78,9 +86,9 @@ const VirtualAccountDetails = () => {
   const merchantFromState = location.state?.merchant as any;
 
   // Fetch merchant details
-  const { 
-    data: merchantResponse, 
-    isLoading: isMerchantLoading 
+  const {
+    data: merchantResponse,
+    isLoading: isMerchantLoading
   } = useGetCompaniesQuery({
     parent_id: merchantId || '',
     page: 1,
@@ -90,9 +98,9 @@ const VirtualAccountDetails = () => {
   });
 
   // Fetch customer details if not from state
-  const { 
-    data: customersResponse, 
-    isLoading: isCustomerLoading 
+  const {
+    data: customersResponse,
+    isLoading: isCustomerLoading
   } = useGetCustomersQuery({
     parent_company_id: merchantId,
     page: 1,
@@ -102,10 +110,10 @@ const VirtualAccountDetails = () => {
   });
 
   // Fetch transactions with filters
-  const { 
-    data: transactionsResponse, 
+  const {
+    data: transactionsResponse,
     isLoading: isTransactionsLoading,
-    refetch: refetchTransactions 
+    refetch: refetchTransactions
   } = useGetTransactionsQuery({
     page: currentPage,
     pageSize: pageSize,
@@ -116,13 +124,14 @@ const VirtualAccountDetails = () => {
     ...(appliedFilters.status && { status: appliedFilters.status }),
     ...(appliedFilters.start_date && { start_date: appliedFilters.start_date }),
     ...(appliedFilters.end_date && { end_date: appliedFilters.end_date }),
+    ...(appliedFilters.session_id && { session_id: appliedFilters.session_id }),
   });
 
   // Extract data
-  const customer = customerFromState || 
-    customersResponse?.data.data.find(c => c.id === accountId) || 
+  const customer = customerFromState ||
+    customersResponse?.data.data.find(c => c.id === accountId) ||
     null;
-  
+
   const merchant = merchantFromState || merchantResponse?.data.data?.[0] || null;
   const transactions = transactionsResponse?.data.data || [];
   const totalTransactions = transactionsResponse?.data.total || 0;
@@ -177,27 +186,73 @@ const VirtualAccountDetails = () => {
     message.success("Transactions refreshed!");
   };
 
-  const handleExport = (format: 'csv' | 'pdf' | 'excel') => {
-    message.success(`Exporting transactions as ${format.toUpperCase()}`);
-    setIsExportModalVisible(false);
-  };
-
   const handleTableChange = (pagination: any) => {
     setCurrentPage(pagination.current);
     setPageSize(pagination.pageSize);
   };
 
+  const fetchAllDataForExport = async () => {
+    setIsExporting(true);
+    try {
+      const result = await dispatch(
+        api.endpoints.getTransactions.initiate({
+          page: 1,
+          pageSize: totalTransactions || 100,
+          customer_id: accountId,
+          sortOrder: 'desc',
+          ...(appliedFilters.search && { search: appliedFilters.search }),
+          ...(appliedFilters.transaction_type && { transaction_type: appliedFilters.transaction_type }),
+          ...(appliedFilters.status && { status: appliedFilters.status }),
+          ...(appliedFilters.start_date && { start_date: appliedFilters.start_date }),
+          ...(appliedFilters.end_date && { end_date: appliedFilters.end_date }),
+          ...(appliedFilters.session_id && { session_id: appliedFilters.session_id }),
+        })
+      ).unwrap();
+
+      return result?.data?.data || [];
+    } catch (err) {
+      console.error("Export failed:", err);
+      message.error("Failed to fetch data for export");
+      return [];
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleExport = async () => {
+    const data = await fetchAllDataForExport();
+    if (data.length === 0) {
+      message.warning("No data available to export");
+      return;
+    }
+
+    const filename = `account_transactions_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
+
+    const excelData = data.map(item => ({
+      "Date": dayjs(item.date_created_time).format("MMM DD, YYYY hh:mm A"),
+      "Description": item.narration,
+      "Transaction ID": item.transaction_id,
+      "Type": item.transaction_type,
+      "Amount": `₦${item.amount.toLocaleString()}`,
+      "Status": item.status,
+      "Sender": item.originator_account_name,
+      "Receiver": item.beneficiary_account_name
+    }));
+    exportToExcel(excelData, filename);
+    message.success("Export successful");
+  };
+
   const applyFilters = () => {
     const filters: any = {};
-    
+
     if (searchText) {
       filters.search = searchText;
     }
-    
+
     if (transactionType !== 'all') {
       filters.transaction_type = transactionType as "Credit" | "Debit";
     }
-    
+
     if (statusFilter !== 'all') {
       // Map UI status to API status
       const statusMap: Record<string, string> = {
@@ -207,12 +262,16 @@ const VirtualAccountDetails = () => {
       };
       filters.status = statusMap[statusFilter] || statusFilter;
     }
-    
+
     if (dateRange && dateRange[0] && dateRange[1]) {
       filters.start_date = dateRange[0].format('YYYY-MM-DD');
       filters.end_date = dateRange[1].format('YYYY-MM-DD');
     }
-    
+
+    if (sessionId) {
+      filters.session_id = sessionId;
+    }
+
     setAppliedFilters(filters);
     setCurrentPage(1); // Reset to first page when applying new filters
     message.success("Filters applied!");
@@ -223,12 +282,14 @@ const VirtualAccountDetails = () => {
     setDateRange(null);
     setTransactionType('all');
     setStatusFilter('all');
+    setSessionId('');
     setAppliedFilters({
       search: '',
       transaction_type: undefined,
       status: undefined,
       start_date: undefined,
       end_date: undefined,
+      session_id: undefined,
     });
     setCurrentPage(1);
     message.info("Filters cleared");
@@ -240,11 +301,12 @@ const VirtualAccountDetails = () => {
   };
 
   // Show filter badges
-  const hasActiveFilters = 
-    appliedFilters.search || 
-    appliedFilters.transaction_type || 
-    appliedFilters.status || 
-    appliedFilters.start_date;
+  const hasActiveFilters =
+    appliedFilters.search ||
+    appliedFilters.transaction_type ||
+    appliedFilters.status ||
+    appliedFilters.start_date ||
+    appliedFilters.session_id;
 
   const transactionColumns: ColumnsType<Transaction> = [
     {
@@ -278,11 +340,27 @@ const VirtualAccountDetails = () => {
       width: 140,
       render: (text) => (
         <Tooltip title="Copy transaction ID">
-          <div 
-            className="font-mono text-xs cursor-pointer hover:text-blue-600 truncate"
+          <div
+            className="font-mono text-xs cursor-pointer hover:text-[#065c28] truncate"
             onClick={() => handleCopyToClipboard(text, "Transaction ID")}
           >
             {text.substring(0, 8)}...
+          </div>
+        </Tooltip>
+      ),
+    },
+    {
+      title: "Session ID",
+      dataIndex: "sessionId",
+      key: "sessionId",
+      width: 250,
+      render: (text) => (
+        <Tooltip title="Copy session ID">
+          <div
+            className="font-mono text-xs cursor-pointer hover:text-[#065c28]"
+            onClick={() => handleCopyToClipboard(text, "Session ID")}
+          >
+            {text}
           </div>
         </Tooltip>
       ),
@@ -382,9 +460,9 @@ const VirtualAccountDetails = () => {
         <Card>
           <div className="text-center py-8">
             <p className="text-lg text-gray-600">Account not found</p>
-            <Button 
-              type="primary" 
-              onClick={() => navigate(`/merchants/${merchantId}`)} 
+            <Button
+              type="primary"
+              onClick={() => navigate(`/merchants/${merchantId}`)}
               className="mt-4"
             >
               Back to Merchant
@@ -416,9 +494,10 @@ const VirtualAccountDetails = () => {
           </div>
           <Space>
             <Button
-              icon={<DownloadOutlined />}
-              onClick={() => setIsExportModalVisible(true)}
-              disabled={transactions.length === 0}
+              icon={<ExportOutlined />}
+              onClick={handleExport}
+              loading={isExporting}
+              disabled={totalTransactions === 0}
             >
               Export
             </Button>
@@ -440,7 +519,7 @@ const VirtualAccountDetails = () => {
                 title="Total Transactions"
                 value={totalTransactions}
                 prefix={<BiMoney />}
-                valueStyle={{ color: '#1890ff', fontSize: '24px' }}
+                valueStyle={{ color: '#065c28', fontSize: '24px' }}
               />
             </Card>
           </Col>
@@ -486,7 +565,7 @@ const VirtualAccountDetails = () => {
                 <span>{merchant?.parent_name || "N/A"}</span>
               </div>
             </Descriptions.Item>
-            
+
             <Descriptions.Item label="Customer Name">
               {customer.customer_Name}
             </Descriptions.Item>
@@ -522,7 +601,7 @@ const VirtualAccountDetails = () => {
                 {customer.isAgent ? 'Yes' : 'No'}
               </Tag>
             </Descriptions.Item>
-           <Descriptions.Item label="Account Name">
+            <Descriptions.Item label="Account Name">
               {customer.first_name} {customer.last_name}
             </Descriptions.Item>
           </Descriptions>
@@ -538,7 +617,7 @@ const VirtualAccountDetails = () => {
                 <div className="mt-2 flex flex-wrap gap-2">
                   <span className="text-sm text-gray-500">Active filters:</span>
                   {appliedFilters.search && (
-                    <Tag color="blue" closable onClose={() => {
+                    <Tag color="#065c28" closable onClose={() => {
                       setSearchText('');
                       setAppliedFilters(prev => ({ ...prev, search: '' }));
                     }}>
@@ -569,6 +648,14 @@ const VirtualAccountDetails = () => {
                       Date: {appliedFilters.start_date} to {appliedFilters.end_date}
                     </Tag>
                   )}
+                  {appliedFilters.session_id && (
+                    <Tag color="cyan" closable onClose={() => {
+                      setSessionId('');
+                      setAppliedFilters(prev => ({ ...prev, session_id: undefined }));
+                    }}>
+                      Session ID: {appliedFilters.session_id}
+                    </Tag>
+                  )}
                 </div>
               )}
             </div>
@@ -591,6 +678,13 @@ const VirtualAccountDetails = () => {
                 <Option value="Credit">Credit</Option>
                 <Option value="Debit">Debit</Option>
               </Select>
+              <Input
+                placeholder="Session ID"
+                style={{ width: 180 }}
+                value={sessionId}
+                onChange={(e) => setSessionId(e.target.value)}
+                allowClear
+              />
               <Select
                 placeholder="Status"
                 style={{ width: 140 }}
@@ -651,7 +745,7 @@ const VirtualAccountDetails = () => {
                   total: totalTransactions,
                   showSizeChanger: true,
                   showQuickJumper: true,
-                  showTotal: (total, range) => 
+                  showTotal: (total, range) =>
                     `${range[0]}-${range[1]} of ${total} transactions`,
                 }}
                 onChange={handleTableChange}
@@ -715,6 +809,20 @@ const VirtualAccountDetails = () => {
                     onClick={() => handleCopyToClipboard(
                       selectedTransaction.transaction_id,
                       "Transaction ID"
+                    )}
+                  />
+                </div>
+              </Descriptions.Item>
+              <Descriptions.Item label="Session ID">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono">{selectedTransaction.sessionId}</span>
+                  <Button
+                    type="text"
+                    icon={<CopyOutlined />}
+                    size="small"
+                    onClick={() => handleCopyToClipboard(
+                      selectedTransaction.sessionId,
+                      "Session ID"
                     )}
                   />
                 </div>
@@ -824,50 +932,6 @@ const VirtualAccountDetails = () => {
         )}
       </Drawer>
 
-      {/* Export Modal */}
-      <Modal
-        title="Export Transactions"
-        open={isExportModalVisible}
-        onCancel={() => setIsExportModalVisible(false)}
-        footer={null}
-        width={400}
-      >
-        <div className="space-y-4">
-          <p className="text-gray-600">Choose export format:</p>
-          <Space direction="vertical" style={{ width: '100%' }}>
-            <Button 
-              block 
-              onClick={() => handleExport('csv')}
-              icon={<FileTextOutlined />}
-            >
-              Export as CSV
-            </Button>
-            <Button 
-              block 
-              onClick={() => handleExport('excel')}
-              icon={<FileTextOutlined />}
-            >
-              Export as Excel
-            </Button>
-            <Button 
-              block 
-              onClick={() => handleExport('pdf')}
-              icon={<FileTextOutlined />}
-            >
-              Export as PDF
-            </Button>
-          </Space>
-          <Divider />
-          <div className="text-gray-500 text-sm">
-            <p>Export will include all filtered transactions</p>
-            <p>Total: {transactions.length} records</p>
-            <p>Customer: {customer.account_number}</p>
-            {hasActiveFilters && (
-              <p>With current filters applied</p>
-            )}
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 };

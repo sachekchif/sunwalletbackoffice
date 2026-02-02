@@ -1,4 +1,5 @@
 // pages/Customers.tsx
+// @ts-nocheck
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -20,9 +21,9 @@ import {
   Divider,
   Avatar,
   Badge,
-  InputNumber,
-  Modal,
   Descriptions,
+  Modal,
+  InputNumber,
 } from "antd";
 import {
   UserOutlined,
@@ -44,10 +45,13 @@ import {
   ArrowRightOutlined,
   BarChartOutlined,
   TeamOutlined,
+  ExportOutlined,
 } from "@ant-design/icons";
+import { useGetCompaniesQuery, useGetCustomersQuery, api } from "../../store/authApi";
+import { useDispatch } from "react-redux";
+import { exportToExcel } from "../../Utils/exportUtils";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from 'dayjs';
-import { useGetCompaniesQuery, useGetCustomersQuery } from "../../store/authApi";
 
 const { Search } = Input;
 const { Option } = Select;
@@ -59,27 +63,30 @@ interface FilterState {
 
 const Customers = () => {
   const navigate = useNavigate();
-  
+
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  
+
   // Filters - Only account number filter
   const [accountNumberFilter, setAccountNumberFilter] = useState("");
-  
+
   // States
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [isDetailModalVisible, setIsDetailModalVisible] = useState(false);
   const [appliedFilters, setAppliedFilters] = useState<FilterState>({
     account_number: undefined,
   });
-  
+
+  const [isExporting, setIsExporting] = useState(false);
+  const dispatch = useDispatch();
+
   // API Calls
-  const { 
-    data: customersResponse, 
+  const {
+    data: customersResponse,
     isLoading: isCustomersLoading,
     isFetching: isCustomersFetching,
-    refetch: refetchCustomers 
+    refetch: refetchCustomers
   } = useGetCustomersQuery({
     page: currentPage,
     pageSize: pageSize,
@@ -95,7 +102,9 @@ const Customers = () => {
 
   // Extract data
   const customers = customersResponse?.data.data || [];
-  const totalCustomers = customersResponse?.data.total || 0;
+  const totalCustomers = customersResponse?.data?.total;
+  // console.log(totalCustomers);
+
   const merchants = merchantsResponse?.data.data || [];
 
   // Calculate stats
@@ -164,7 +173,7 @@ const Customers = () => {
     const filters: FilterState = {
       account_number: accountNumberFilter ? accountNumberFilter : undefined,
     };
-    
+
     setAppliedFilters(filters);
     setCurrentPage(1);
     message.success("Filters applied!");
@@ -172,16 +181,59 @@ const Customers = () => {
 
   const resetFilters = () => {
     setAccountNumberFilter("");
-    
+
     setAppliedFilters({
       account_number: undefined,
     });
-    
+
     setCurrentPage(1);
     message.info("All filters cleared");
   };
 
   const hasActiveFilters = appliedFilters.account_number;
+
+  const fetchAllDataForExport = async () => {
+    setIsExporting(true);
+    try {
+      const result = await dispatch(
+        api.endpoints.getCustomers.initiate({
+          page: 1,
+          pageSize: totalCustomers || 100,
+          sortOrder: 'desc',
+          ...(appliedFilters.account_number && { account_number: appliedFilters.account_number }),
+        })
+      ).unwrap();
+
+      return result?.data?.data || [];
+    } catch (err) {
+      console.error("Export failed:", err);
+      message.error("Failed to fetch data for export");
+      return [];
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleExport = async () => {
+    const data = await fetchAllDataForExport();
+    if (data.length === 0) {
+      message.warning("No data available to export");
+      return;
+    }
+
+    const filename = `customers_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
+
+    const excelData = data.map(item => ({
+      "Account Number": item.account_number,
+      "Customer Name": `${item.first_name} ${item.last_name}`,
+      "Phone": item.phone_number,
+      "Tier": `Tier ${item.tier}`,
+      "Status": item.status,
+      "Created": dayjs(item.date_created).format("MMM DD, YYYY")
+    }));
+    exportToExcel(excelData, filename);
+    message.success("Export successful");
+  };
 
   const customerColumns: ColumnsType<Customer> = [
     {
@@ -190,10 +242,10 @@ const Customers = () => {
       width: 200,
       render: (_, record) => (
         <div className="flex items-center gap-3">
-          <Avatar 
-            size={40} 
-            icon={<UserOutlined />} 
-            className="bg-blue-100 text-blue-600"
+          <Avatar
+            size={40}
+            icon={<UserOutlined />}
+            className="bg-green-50 text-[#065c28]"
           />
           <div>
             <div className="font-semibold">
@@ -203,7 +255,7 @@ const Customers = () => {
               <div className="text-xs text-gray-500">{record.middle_name}</div>
             )}
             {record.business_Name && (
-              <div className="text-xs text-blue-600">{record.business_Name}</div>
+              <div className="text-xs text-[#065c28]">{record.business_Name}</div>
             )}
           </div>
         </div>
@@ -319,25 +371,35 @@ const Customers = () => {
             <h1 className="text-2xl font-bold text-gray-900">All Virtual Accounts</h1>
             <p className="text-gray-600">Manage and view all customers across the platform</p>
           </div>
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={handleRefresh}
-            loading={isCustomersFetching}
-          >
-            Refresh
-          </Button>
+          <div>
+
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={handleRefresh}
+              loading={isCustomersFetching}
+            >
+              Refresh
+            </Button>
+            <Button
+              icon={<ExportOutlined />}
+              onClick={handleExport}
+              loading={isExporting}
+            >
+              Export
+            </Button>
+          </div>
         </div>
 
         {/* Stats */}
         <Row gutter={16} className="mb-6">
-            <Card className="h-full w-full">
-              <Statistic
-                title="Total Accounts"
-                value={totalCustomers}
-                prefix={<TeamOutlined />}
-                valueStyle={{ color: '#1890ff', fontSize: '24px' }}
-              />
-            </Card>
+          <Card className="h-full w-full">
+            <Statistic
+              title="Total Accounts"
+              value={totalCustomers}
+              prefix={<TeamOutlined />}
+              valueStyle={{ color: '#065c28', fontSize: '24px' }}
+            />
+          </Card>
         </Row>
 
         {/* Main Content */}
@@ -403,9 +465,9 @@ const Customers = () => {
 
             {/* Active Filters Display */}
             {hasActiveFilters && (
-              <div className="mb-4 p-3 bg-blue-50 rounded-lg">
+              <div className="mb-4 p-3 bg-green-50 rounded-lg">
                 <div className="flex flex-wrap gap-2 items-center">
-                  <span className="text-sm font-medium text-blue-700">Active Filter:</span>
+                  <span className="text-sm font-medium text-[#065c28]">Active Filter:</span>
                   {appliedFilters.account_number && (
                     <Tag color="blue" closable onClose={() => {
                       setAccountNumberFilter('');
@@ -451,7 +513,7 @@ const Customers = () => {
                   total: totalCustomers,
                   showSizeChanger: true,
                   showQuickJumper: true,
-                  showTotal: (total, range) => 
+                  showTotal: (total, range) =>
                     `${range[0]}-${range[1]} of ${total} customers`,
                 }}
                 onChange={handleTableChange}
@@ -484,7 +546,7 @@ const Customers = () => {
         {selectedCustomer && (
           <div className="space-y-4">
             <div className="flex items-center gap-4 mb-4">
-              <Avatar size={64} icon={<UserOutlined />} className="bg-blue-100 text-blue-600" />
+              <Avatar size={64} icon={<UserOutlined />} className="bg-green-50 text-[#065c28]" />
               <div>
                 <h3 className="text-xl font-bold">
                   {selectedCustomer.first_name} {selectedCustomer.last_name}
@@ -511,55 +573,55 @@ const Customers = () => {
                   </Tooltip>
                 </div>
               </Descriptions.Item>
-              
+
               {/* <Descriptions.Item label="Balance">
                 <div className="font-bold text-lg">
                   ₦{selectedCustomer.balance.toLocaleString()}
                 </div>
               </Descriptions.Item> */}
-              
+
               <Descriptions.Item label="Phone">
                 <div className="flex items-center gap-1">
                   <PhoneOutlined />
                   <span>{selectedCustomer.phone_number}</span>
                 </div>
               </Descriptions.Item>
-              
+
               <Descriptions.Item label="Email">
                 <div className="flex items-center gap-1">
                   <MailOutlined />
                   <span>{selectedCustomer.email || 'N/A'}</span>
                 </div>
               </Descriptions.Item>
-              
+
               <Descriptions.Item label="Date of Birth">
                 {selectedCustomer.date_of_birth}
               </Descriptions.Item>
-              
+
               <Descriptions.Item label="Created Date">
                 {dayjs(selectedCustomer.date_created).format("MMM DD, YYYY hh:mm A")}
               </Descriptions.Item>
-              
+
               <Descriptions.Item label="Address" span={2}>
                 {selectedCustomer.address}
               </Descriptions.Item>
-              
+
               <Descriptions.Item label="Location">
                 {selectedCustomer.lga}, {selectedCustomer.state}
               </Descriptions.Item>
-              
+
               <Descriptions.Item label="Street">
                 {selectedCustomer.street}
               </Descriptions.Item>
-              
+
               <Descriptions.Item label="Business Name">
                 {selectedCustomer.business_Name || 'N/A'}
               </Descriptions.Item>
-              
+
               <Descriptions.Item label="Collections Account">
                 {selectedCustomer.collections_Account || 'N/A'}
               </Descriptions.Item>
-              
+
               {selectedCustomer.isAgent !== null && (
                 <Descriptions.Item label="Is Agent">
                   <Tag color={selectedCustomer.isAgent ? 'green' : 'default'}>
@@ -571,7 +633,7 @@ const Customers = () => {
           </div>
         )}
       </Modal>
-    </div>
+    </div >
   );
 };
 

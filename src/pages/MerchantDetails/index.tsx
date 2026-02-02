@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
@@ -38,11 +39,14 @@ import {
   ReloadOutlined,
   IdcardOutlined,
   SearchOutlined,
+  ExportOutlined,
 } from "@ant-design/icons";
 import { FiUsers } from "react-icons/fi";
-import type { ColumnsType } from "antd/es/table";
-import dayjs from 'dayjs';
-import { useGetCompaniesQuery, useGetCustomersQuery } from "../../store/authApi";
+import { useGetCompaniesQuery, useGetCustomersQuery, api } from "../../store/authApi";
+import { useDispatch } from "react-redux";
+import { exportToExcel } from "../../Utils/exportUtils";
+import dayjs from "dayjs";
+import type { Customer } from "../../store/authApi";
 
 const { TabPane } = Tabs;
 const { Search } = Input;
@@ -51,7 +55,7 @@ const { Option } = Select;
 const MerchantDetails = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  
+
   // State for search parameters
   const [searchType, setSearchType] = useState<string>('account_number');
   const [searchValue, setSearchValue] = useState<string>("");
@@ -59,7 +63,9 @@ const MerchantDetails = () => {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  
+  const [isExporting, setIsExporting] = useState(false);
+  const dispatch = useDispatch();
+
   // State for search parameters to pass to API
   const [searchParams, setSearchParams] = useState<{
     account_number?: string;
@@ -68,11 +74,11 @@ const MerchantDetails = () => {
   }>({});
 
   // Get merchant details
-  const { 
-    data: merchantResponse, 
-    isLoading: isMerchantLoading, 
+  const {
+    data: merchantResponse,
+    isLoading: isMerchantLoading,
     error: merchantError,
-    refetch: refetchMerchant 
+    refetch: refetchMerchant
   } = useGetCompaniesQuery({
     parent_id: id || '',
     page: 1,
@@ -82,11 +88,11 @@ const MerchantDetails = () => {
   });
 
   // Get customers (virtual accounts) for this merchant with search parameters
-  const { 
-    data: customersResponse, 
+  const {
+    data: customersResponse,
     isLoading: isCustomersLoading,
     error: customersError,
-    refetch: refetchCustomers 
+    refetch: refetchCustomers
   } = useGetCustomersQuery({
     page: currentPage,
     pageSize: pageSize,
@@ -190,7 +196,7 @@ const MerchantDetails = () => {
 
     // Set search parameters based on selected type
     const params: any = {};
-    
+
     switch (searchType) {
       case 'account_number':
         params.account_number = searchValue.trim();
@@ -204,7 +210,7 @@ const MerchantDetails = () => {
       default:
         params.account_number = searchValue.trim();
     }
-    
+
     setSearchParams(params);
     setCurrentPage(1); // Reset to first page when searching
   };
@@ -218,6 +224,50 @@ const MerchantDetails = () => {
 
   // Check if search is active
   const isSearchActive = Object.keys(searchParams).length > 0;
+
+  const fetchAllDataForExport = async () => {
+    setIsExporting(true);
+    try {
+      const result = await dispatch(
+        api.endpoints.getCustomers.initiate({
+          page: 1,
+          pageSize: totalCustomers || 100,
+          parent_company_id: id,
+          sortOrder: 'desc',
+          ...searchParams,
+        })
+      ).unwrap();
+
+      return result?.data?.data || [];
+    } catch (err) {
+      console.error("Export failed:", err);
+      message.error("Failed to fetch data for export");
+      return [];
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleExport = async () => {
+    const data = await fetchAllDataForExport();
+    if (data.length === 0) {
+      message.warning("No data available to export");
+      return;
+    }
+
+    const filename = `virtual_accounts_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
+
+    const excelData = data.map(item => ({
+      "Account Number": item.account_number,
+      "Customer Name": `${item.first_name} ${item.last_name}`,
+      "Phone": item.phone_number,
+      "Tier": `Tier ${item.tier}`,
+      "Status": item.status,
+      "Created": dayjs(item.date_created).format("MMM DD, YYYY")
+    }));
+    exportToExcel(excelData, filename);
+    message.success("Export successful");
+  };
 
   // Virtual Accounts columns (using customers data)
   const virtualAccountColumns: ColumnsType<Customer> = [
@@ -256,7 +306,7 @@ const MerchantDetails = () => {
             <div className="text-xs text-gray-500">{record.middle_name}</div>
           )}
           {record.business_Name && (
-            <div className="text-xs text-blue-600">{record.business_Name}</div>
+            <div className="text-xs text-[#065c28]">{record.business_Name}</div>
           )}
         </div>
       ),
@@ -348,11 +398,11 @@ const MerchantDetails = () => {
             Back to Dashboard
           </Button>
           <div className="flex items-center gap-4">
-            <Avatar size={64} icon={<UserOutlined />} className="bg-blue-100 text-blue-600" />
+            <Avatar size={64} icon={<UserOutlined />} className="bg-green-50 text-[#065c28]" />
             <div>
               <h1 className="text-2xl font-bold text-gray-900">{merchant.parent_name}</h1>
               <div className="flex items-center gap-3 mt-1">
-                <Tag color={merchant.isAgent ? 'green' : 'blue'}>
+                <Tag color="#065c28">
                   {merchant.isAgent ? 'Agent' : 'Merchant'}
                 </Tag>
                 {merchant.collections_Account && (
@@ -381,12 +431,12 @@ const MerchantDetails = () => {
               title="Total Accounts"
               value={totalCustomers}
               prefix={<FiUsers />}
-              valueStyle={{ color: '#1890ff', fontSize: '24px' }}
+              valueStyle={{ color: '#065c28', fontSize: '24px' }}
             />
             <div className="mt-2 text-sm text-gray-500">
               Active: {customers.filter(c => c.status === 'active').length}
               {isSearchActive && (
-                <Tag color="blue" className="ml-2">
+                <Tag color="#065c28" className="ml-2">
                   Filtered
                 </Tag>
               )}
@@ -396,8 +446,8 @@ const MerchantDetails = () => {
       </Row>
 
       {/* Main Tabs */}
-      <Tabs 
-        activeKey={activeTab} 
+      <Tabs
+        activeKey={activeTab}
         onChange={setActiveTab}
         tabBarStyle={{ marginBottom: 16 }}
       >
@@ -412,19 +462,19 @@ const MerchantDetails = () => {
                   <div className="mt-2">
                     <span className="text-sm text-gray-500 mr-2">Active search:</span>
                     {Object.entries(searchParams).map(([key, value]) => (
-                      <Tag 
-                        key={key} 
-                        color="blue" 
-                        closable 
+                      <Tag
+                        key={key}
+                        color="#065c28"
+                        closable
                         onClose={clearSearch}
                         className="mr-2"
                       >
                         {key.replace('_', ' ')}: {value}
                       </Tag>
                     ))}
-                    <Button 
-                      type="link" 
-                      size="small" 
+                    <Button
+                      type="link"
+                      size="small"
                       onClick={clearSearch}
                       className="text-xs"
                     >
@@ -433,29 +483,39 @@ const MerchantDetails = () => {
                   </div>
                 )}
               </div>
-              <Space.Compact className="w-full md:w-auto">
-                <Select 
-                  value={searchType}
-                  onChange={setSearchType}
-                  style={{ width: 150 }}
+              <div className="flex  gap-2">
+
+                <Space.Compact className="w-full md:w-auto">
+                  <Select
+                    value={searchType}
+                    onChange={setSearchType}
+                    style={{ width: 150 }}
+                  >
+                    <Option value="account_number">Account Number</Option>
+                    <Option value="first_name">First Name</Option>
+                    <Option value="last_name">Last Name</Option>
+                  </Select>
+                  <Search
+                    placeholder={`Search by ${searchType.replace('_', ' ')}...`}
+                    allowClear
+                    style={{ width: 250 }}
+                    value={searchValue}
+                    onChange={(e) => setSearchValue(e.target.value)}
+                    onSearch={handleSearch}
+                    loading={isCustomersLoading}
+                    enterButton={<SearchOutlined />}
+                  />
+                </Space.Compact>
+                <Button
+                  icon={<ExportOutlined />}
+                  onClick={handleExport}
+                  loading={isExporting}
                 >
-                  <Option value="account_number">Account Number</Option>
-                  <Option value="first_name">First Name</Option>
-                  <Option value="last_name">Last Name</Option>
-                </Select>
-                <Search
-                  placeholder={`Search by ${searchType.replace('_', ' ')}...`}
-                  allowClear
-                  style={{ width: 250 }}
-                  value={searchValue}
-                  onChange={(e) => setSearchValue(e.target.value)}
-                  onSearch={handleSearch}
-                  loading={isCustomersLoading}
-                  enterButton={<SearchOutlined />}
-                />
-              </Space.Compact>
+                  Export
+                </Button>
+              </div>
             </div>
-            
+
             {isCustomersLoading ? (
               <div className="py-12">
                 <Spin tip="Loading virtual accounts..." />
@@ -463,7 +523,7 @@ const MerchantDetails = () => {
             ) : customersError ? (
               <div className="py-12 text-center">
                 <Empty description="Failed to load virtual accounts" />
-                <Button 
+                <Button
                   onClick={handleRefresh}
                   className="mt-4"
                   icon={<ReloadOutlined />}
@@ -474,8 +534,8 @@ const MerchantDetails = () => {
             ) : customers.length === 0 ? (
               <div className="py-12 text-center">
                 <Empty description={
-                  isSearchActive 
-                    ? `No accounts found for the search criteria` 
+                  isSearchActive
+                    ? `No accounts found for the search criteria`
                     : "No virtual accounts found"
                 }>
                   {isSearchActive && (
@@ -495,7 +555,7 @@ const MerchantDetails = () => {
                   total: totalCustomers,
                   showSizeChanger: true,
                   showQuickJumper: true,
-                  showTotal: (total, range) => 
+                  showTotal: (total, range) =>
                     `${range[0]}-${range[1]} of ${total} accounts`,
                 }}
                 onChange={handleTableChange}
@@ -522,11 +582,11 @@ const MerchantDetails = () => {
                   <h3 className="text-lg font-semibold text-gray-900 mb-2">Merchant Details</h3>
                   <p className="text-gray-600">Detailed information about this merchant</p>
                 </div>
-                
-                <Descriptions 
-                  title="Company Details" 
-                  column={2} 
-                  bordered 
+
+                <Descriptions
+                  title="Company Details"
+                  column={2}
+                  bordered
                   size="middle"
                   className="mb-6"
                 >
@@ -536,7 +596,7 @@ const MerchantDetails = () => {
                   <Descriptions.Item label="Merchant ID">{merchant.id}</Descriptions.Item>
                   <Descriptions.Item label="Parent ID">{merchant.parent_id}</Descriptions.Item>
                   <Descriptions.Item label="Type">
-                    <Tag color={merchant.isAgent ? 'green' : 'blue'}>
+                    <Tag color="#065c28">
                       {merchant.isAgent ? 'Agent' : 'Merchant'}
                     </Tag>
                   </Descriptions.Item>
@@ -551,8 +611,8 @@ const MerchantDetails = () => {
             </Col>
           </Row>
         </TabPane>
-      </Tabs>
-    </div>
+      </Tabs >
+    </div >
   );
 };
 

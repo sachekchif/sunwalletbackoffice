@@ -1,8 +1,8 @@
+
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FaEnvelope,
-  FaLock,
   FaEye,
   FaEyeSlash,
   FaCheck,
@@ -454,4 +454,4 @@ const LoginPage = () => {
   );
 };
 
-export default LoginPage;3
+export default LoginPage;

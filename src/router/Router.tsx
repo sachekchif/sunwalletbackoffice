@@ -3,8 +3,7 @@ import { lazy, Suspense } from 'react';
 import Loader from '../components/Loader';
 import AppLayout from '../components/AppLayout';
 import { RiDashboardHorizontalFill } from 'react-icons/ri';
-import { FaPaperPlane, FaRegPaperPlane, FaUserTag, FaRegUser } from 'react-icons/fa6';
-import { FiFileText, FiSettings, FiUsers, FiCreditCard } from 'react-icons/fi';
+import { FaPaperPlane, FaRegPaperPlane } from 'react-icons/fa6';
 import ProtectedRoutes from '../Utils/ProtectedRoutes';
 import { MdAccountBalance, MdOutlineAccountBalance } from 'react-icons/md';
 
@@ -21,9 +20,8 @@ const Dashboard = preloadComponent(() => import('../pages/Dashboard/newInterface
 const MerchantDetails = preloadComponent(() => import('../pages/MerchantDetails'));
 const VirtualAccountDetails = preloadComponent(() => import('../pages/VirtualAccountDetails'));
 const Transactions = preloadComponent(() => import('../pages/Transactions'));
-const Customers = preloadComponent(() => import('../pages/Customers')); // New import
-const Logs = preloadComponent(() => import('../pages/Logs'));
-const Settings = preloadComponent(() => import('../pages/ProfileSettings'));
+const Customers = preloadComponent(() => import('../pages/Customers'));
+const BillPayments = preloadComponent(() => import('../pages/BillPayments'));
 const NotFoundPage = preloadComponent(() => import('../pages/NotFoundPage'));
 
 export const routeConfig = [
@@ -85,8 +83,8 @@ export const routeConfig = [
         ),
         sidebar: {
           name: 'Virtual Accounts',
-          icon: <MdOutlineAccountBalance   className="text-lg" />,
-          activeIcon: <MdAccountBalance  className="text-lg" />,
+          icon: <MdOutlineAccountBalance className="text-lg" />,
+          activeIcon: <MdAccountBalance className="text-lg" />,
           section: 'main'
         }
       },
@@ -104,7 +102,21 @@ export const routeConfig = [
           section: 'main'
         }
       },
-      
+      {
+        path: '/bill-payments',
+        element: (
+          <Suspense fallback={<Loader />}>
+            <BillPayments.LazyComponent />
+          </Suspense>
+        ),
+        sidebar: {
+          name: 'Bill Payments',
+          icon: <FaRegPaperPlane className="text-lg" />, // Temporary, will change if needed
+          activeIcon: <FaPaperPlane className="text-lg" />,
+          section: 'main'
+        }
+      },
+
       // {
       //   path: '/logs',
       //   element: (
@@ -156,6 +168,7 @@ export const ROUTES = {
   VIRTUAL_ACCOUNT_DETAILS: (merchantId: string, accountId: string) => `/merchants/${merchantId}/accounts/${accountId}`,
   TRANSACTIONS: '/transactions',
   CUSTOMERS: '/customers', // New route constant
+  BILL_PAYMENTS: '/bill-payments',
   LOGS: '/logs',
   SETTINGS: '/settings',
 };
@@ -175,7 +188,7 @@ export interface SidebarSection {
 
 export const getSidebarItems = (): SidebarSection[] => {
   const sections: { [key: string]: SidebarItem[] } = {};
-  
+
   routeConfig.forEach(route => {
     if (route.children) {
       route.children.forEach(childRoute => {

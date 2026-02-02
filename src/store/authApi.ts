@@ -129,6 +129,7 @@ export interface Transaction {
   transaction_type: "Credit" | "Debit"
   date_created_time: string
   transaction_id: string
+  sessionId: string
   parentId: string
   activityType: string
 }
@@ -156,6 +157,7 @@ export interface TransactionsRequest {
   start_date?: string
   end_date?: string
   search?: string
+  session_id?: string
 }
 
 export interface ApiError {
@@ -180,10 +182,51 @@ export interface AllTransactionsRequest {
   start_date?: string;
   end_date?: string;
   search?: string;
+  session_id?: string;
   originator_account_number?: string;
   beneficiary_account_number?: string;
   min_amount?: number;
   max_amount?: number;
+}
+
+// Biller Types
+export interface Biller {
+  id: string
+  transactionId: string | null
+  customer_id: string
+  amount: string
+  billerSlug: string
+  paymentReference: string
+  channel: string
+  phoneNumber: string | null
+  customerName: string
+  packageSlug: string
+  subCategoryBiller: string
+  billerType: string
+  status: string
+  date_created_time: string
+  activityType: string
+}
+
+export interface BillersResponse {
+  statusCode: string
+  statusMessage: string
+  data: {
+    data: Biller[]
+    total: number
+    page: number
+    pageSize: number
+  }
+}
+
+export interface BillersRequest {
+  page?: number
+  pageSize?: number
+  sortOrder?: 'asc' | 'desc'
+  billerType?: string
+  status?: string
+  customer_id?: string
+  payment_reference?: string
 }
 
 // Create API
@@ -200,7 +243,7 @@ export const api = createApi({
       return headers
     },
   }),
-  tagTypes: ['Companies', 'Auth', 'Customers', 'Transactions'],
+  tagTypes: ['Companies', 'Auth', 'Customers', 'Transactions', 'Billers'],
   endpoints: (builder) => ({
     // Login endpoint
     login: builder.mutation<LoginResponse, LoginRequest>({
@@ -220,7 +263,7 @@ export const api = createApi({
             status: response.status
           }
           sessionStorage.setItem('user', JSON.stringify(userData))
-          
+
           const token = `auth-token-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
           sessionStorage.setItem('token', token)
         }
@@ -239,17 +282,17 @@ export const api = createApi({
     getCompanies: builder.query<CompaniesResponse, CompaniesRequest>({
       query: (params) => {
         const { page = 1, pageSize = 10, parent_name, parent_id, sortBy, sortOrder, search } = params
-        
+
         const queryParams = new URLSearchParams()
         queryParams.append('page', page.toString())
         queryParams.append('pageSize', pageSize.toString())
-        
+
         if (parent_name) queryParams.append('parent_name', parent_name)
         if (parent_id) queryParams.append('parent_id', parent_id)
         if (sortBy) queryParams.append('sortBy', sortBy)
         if (sortOrder) queryParams.append('sortOrder', sortOrder)
         if (search) queryParams.append('search', search)
-        
+
         const url = `companies?${queryParams.toString()}`
         console.log('Companies API URL:', url)
         return {
@@ -263,11 +306,11 @@ export const api = createApi({
     // Get customers endpoint
     getCustomers: builder.query<CustomersResponse, CustomersRequest>({
       query: (params) => {
-        const { 
-          page = 1, 
-          pageSize = 10, 
-          parent_company_id, 
-          sortBy, 
+        const {
+          page = 1,
+          pageSize = 10,
+          parent_company_id,
+          sortBy,
           sortOrder,
           account_number,
           first_name,
@@ -276,11 +319,11 @@ export const api = createApi({
           account_status,
           tier
         } = params
-        
+
         const queryParams = new URLSearchParams()
         queryParams.append('page', page.toString())
         queryParams.append('pageSize', pageSize.toString())
-        
+
         if (parent_company_id) queryParams.append('parent_company_id', parent_company_id)
         if (sortBy) queryParams.append('sortBy', sortBy)
         if (sortOrder) queryParams.append('sortOrder', sortOrder)
@@ -290,7 +333,7 @@ export const api = createApi({
         if (phone_number) queryParams.append('phone_number', phone_number)
         if (account_status) queryParams.append('account_status', account_status)
         if (tier) queryParams.append('tier', tier)
-        
+
         const url = `customers?${queryParams.toString()}`
         console.log('Customers API URL:', url)
         return {
@@ -299,20 +342,20 @@ export const api = createApi({
         }
       },
       providesTags: (result) =>
-        result 
+        result
           ? [
-              ...result.data.data.map(({ id }) => ({ type: 'Customers' as const, id })),
-              { type: 'Customers', id: 'LIST' },
-            ]
+            ...result.data.data.map(({ id }) => ({ type: 'Customers' as const, id })),
+            { type: 'Customers', id: 'LIST' },
+          ]
           : [{ type: 'Customers', id: 'LIST' }],
     }),
 
     // Get transactions endpoint
     getTransactions: builder.query<TransactionsResponse, TransactionsRequest>({
       query: (params) => {
-        const { 
-          page = 1, 
-          pageSize = 10, 
+        const {
+          page = 1,
+          pageSize = 10,
           customer_id,
           parent_id,
           sortBy,
@@ -323,11 +366,11 @@ export const api = createApi({
           end_date,
           search
         } = params
-        
+
         const queryParams = new URLSearchParams()
         queryParams.append('page', page.toString())
         queryParams.append('pageSize', pageSize.toString())
-        
+
         if (customer_id) queryParams.append('customer_id', customer_id)
         if (parent_id) queryParams.append('parent_id', parent_id)
         if (sortBy) queryParams.append('sortBy', sortBy)
@@ -337,7 +380,8 @@ export const api = createApi({
         if (start_date) queryParams.append('start_date', start_date)
         if (end_date) queryParams.append('end_date', end_date)
         if (search) queryParams.append('search', search)
-        
+        if (params.session_id) queryParams.append('session_id', params.session_id)
+
         const url = `transactions?${queryParams.toString()}`
         console.log('Transactions API URL:', url)
         return {
@@ -346,19 +390,19 @@ export const api = createApi({
         }
       },
       providesTags: (result) =>
-        result 
+        result
           ? [
-              ...result.data.data.map(({ id }) => ({ type: 'Transactions' as const, id })),
-              { type: 'Transactions', id: 'LIST' },
-            ]
+            ...result.data.data.map(({ id }) => ({ type: 'Transactions' as const, id })),
+            { type: 'Transactions', id: 'LIST' },
+          ]
           : [{ type: 'Transactions', id: 'LIST' }],
     }),
     // Get all transactions with comprehensive filtering
     getAllTransactions: builder.query<TransactionsResponse, AllTransactionsRequest>({
       query: (params) => {
-        const { 
-          page = 1, 
-          pageSize = 10, 
+        const {
+          page = 1,
+          pageSize = 10,
           customer_id,
           parent_id,
           merchant_id,
@@ -374,11 +418,11 @@ export const api = createApi({
           min_amount,
           max_amount
         } = params
-        
+
         const queryParams = new URLSearchParams()
         queryParams.append('page', page.toString())
         queryParams.append('pageSize', pageSize.toString())
-        
+
         // Add all optional parameters
         if (customer_id) queryParams.append('customer_id', customer_id)
         if (parent_id) queryParams.append('parent_id', parent_id)
@@ -390,11 +434,12 @@ export const api = createApi({
         if (start_date) queryParams.append('start_date', start_date)
         if (end_date) queryParams.append('end_date', end_date)
         if (search) queryParams.append('search', search)
+        if (params.session_id) queryParams.append('session_id', params.session_id)
         if (originator_account_number) queryParams.append('originator_account_number', originator_account_number)
         if (beneficiary_account_number) queryParams.append('beneficiary_account_number', beneficiary_account_number)
         if (min_amount !== undefined) queryParams.append('min_amount', min_amount.toString())
         if (max_amount !== undefined) queryParams.append('max_amount', max_amount.toString())
-        
+
         const url = `transactions?${queryParams.toString()}`
         console.log('All Transactions API URL:', url)
         return {
@@ -403,12 +448,48 @@ export const api = createApi({
         }
       },
       providesTags: (result) =>
-        result 
+        result
           ? [
-              ...result.data.data.map(({ id }) => ({ type: 'Transactions' as const, id })),
-              { type: 'Transactions', id: 'ALL_LIST' },
-            ]
+            ...result.data.data.map(({ id }) => ({ type: 'Transactions' as const, id })),
+            { type: 'Transactions', id: 'ALL_LIST' },
+          ]
           : [{ type: 'Transactions', id: 'ALL_LIST' }],
+    }),
+
+    // Get billers endpoint
+    getBillers: builder.query<BillersResponse, BillersRequest>({
+      query: (params) => {
+        const {
+          page = 1,
+          pageSize = 10,
+          sortOrder = 'desc',
+          billerType,
+          status,
+          customer_id
+        } = params
+
+        const queryParams = new URLSearchParams()
+        queryParams.append('page', page.toString())
+        queryParams.append('pageSize', pageSize.toString())
+        queryParams.append('sortOrder', sortOrder)
+
+        if (billerType) queryParams.append('billerType', billerType)
+        if (status) queryParams.append('status', status)
+        if (customer_id) queryParams.append('customer_id', customer_id)
+        if (params.payment_reference) queryParams.append('payment_reference', params.payment_reference)
+
+        return {
+          url: `billers?${queryParams.toString()}`,
+          method: 'GET',
+        }
+      },
+      providesTags: (result) =>
+        result
+          ? [
+            ...result.data.data.map(({ id }) => ({ type: 'Billers' as const, id })),
+            { type: 'Billers', id: 'LIST' },
+          ]
+          : [{ type: 'Billers', id: 'LIST' }],
     }),
   }),
 })
@@ -420,4 +501,5 @@ export const {
   useGetCustomersQuery,
   useGetTransactionsQuery,
   useGetAllTransactionsQuery,
+  useGetBillersQuery,
 } = api

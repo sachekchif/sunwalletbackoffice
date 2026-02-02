@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { FiLogOut, FiChevronsLeft, FiChevronsRight } from 'react-icons/fi';
 import logo from "../../assets/images/sun.png";
 import { getSidebarItems, type SidebarItem, type SidebarSection } from '../../router/Router';
 
@@ -10,14 +9,12 @@ interface SidebarProps {
   onLogout: () => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onLogout }) => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
+  const [isCollapsed] = useState(false);
   const location = useLocation();
   const sidebarSections: SidebarSection[] = getSidebarItems();
 
-  const toggleSidebar = () => {
-    setIsCollapsed(!isCollapsed);
-  };
+
 
   // Check if current path is under merchants route (for active state)
   const isMerchantsActive = () => {
