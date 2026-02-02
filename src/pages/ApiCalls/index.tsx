@@ -1,8 +1,29 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-nocheck
 import { AppLayout } from "../../components/AppLayout";
-import { Button, Card, Input, Table, Tag, Drawer, Descriptions, Space, Modal, message, Badge, Divider, Tabs, Typography } from "antd";
-import { SearchOutlined, EyeOutlined, StopOutlined, CheckOutlined, WarningOutlined } from "@ant-design/icons";
+import {
+  Button,
+  Card,
+  Input,
+  Table,
+  Tag,
+  Drawer,
+  Descriptions,
+  Space,
+  Modal,
+  message,
+  Badge,
+  Divider,
+  Tabs,
+  Typography,
+} from "antd";
+import {
+  SearchOutlined,
+  EyeOutlined,
+  StopOutlined,
+  CheckOutlined,
+  WarningOutlined,
+} from "@ant-design/icons";
 import { useState } from "react";
 
 const { TabPane } = Tabs;
@@ -39,7 +60,8 @@ export const APICallsPage = () => {
   const [activeTab, setActiveTab] = useState("recent");
   const [isDrawerVisible, setIsDrawerVisible] = useState(false);
   const [isBlockModalVisible, setIsBlockModalVisible] = useState(false);
-  const [selectedRecord, setSelectedRecord] = useState<MerchantAPIAccess | null>(null);
+  const [selectedRecord, setSelectedRecord] =
+    useState<MerchantAPIAccess | null>(null);
   const [selectedCall, setSelectedCall] = useState<APICall | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -66,12 +88,26 @@ export const APICallsPage = () => {
           responseTime: 120,
           ipAddress: "192.168.1.45",
           requestBody: "merchantId=M1001&startDate=2023-06-01",
-          responseBody: JSON.stringify({
-            transactions: [
-              { id: "TXN001", amount: 100.50, currency: "USD", status: "completed" },
-              { id: "TXN002", amount: 75.25, currency: "USD", status: "completed" }
-            ]
-          }, null, 2)
+          responseBody: JSON.stringify(
+            {
+              transactions: [
+                {
+                  id: "TXN001",
+                  amount: 100.5,
+                  currency: "USD",
+                  status: "completed",
+                },
+                {
+                  id: "TXN002",
+                  amount: 75.25,
+                  currency: "USD",
+                  status: "completed",
+                },
+              ],
+            },
+            null,
+            2,
+          ),
         },
         {
           id: "2",
@@ -84,9 +120,9 @@ export const APICallsPage = () => {
           status: "success",
           responseTime: 95,
           ipAddress: "192.168.1.45",
-          requestBody: "merchantId=M1001&endDate=2023-06-15"
-        }
-      ]
+          requestBody: "merchantId=M1001&endDate=2023-06-15",
+        },
+      ],
     },
     {
       merchantId: "M1001",
@@ -108,18 +144,26 @@ export const APICallsPage = () => {
           status: "success",
           responseTime: 210,
           ipAddress: "192.168.1.45",
-          requestBody: JSON.stringify({
-            transactionId: "TXN001",
-            amount: 50.25,
-            reason: "Customer request"
-          }, null, 2),
-          responseBody: JSON.stringify({
-            refundId: "REF001",
-            status: "pending",
-            amount: 50.25
-          }, null, 2)
-        }
-      ]
+          requestBody: JSON.stringify(
+            {
+              transactionId: "TXN001",
+              amount: 50.25,
+              reason: "Customer request",
+            },
+            null,
+            2,
+          ),
+          responseBody: JSON.stringify(
+            {
+              refundId: "REF001",
+              status: "pending",
+              amount: 50.25,
+            },
+            null,
+            2,
+          ),
+        },
+      ],
     },
     {
       merchantId: "M1002",
@@ -140,9 +184,9 @@ export const APICallsPage = () => {
           timestamp: "2023-06-14T09:12:33Z",
           status: "blocked",
           responseTime: 0,
-          ipAddress: "203.0.113.78"
-        }
-      ]
+          ipAddress: "203.0.113.78",
+        },
+      ],
     },
     {
       merchantId: "M1003",
@@ -152,22 +196,28 @@ export const APICallsPage = () => {
       blocked: true,
       lastCalled: "2023-06-15T14:28:33Z",
       callCount: 0,
-      recentCalls: []
+      recentCalls: [],
     },
   ];
 
   // Flattened recent calls for the Recent Calls tab
-  const recentAPICalls = merchantAPIAccess.flatMap(access => access.recentCalls)
-    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  const recentAPICalls = merchantAPIAccess
+    .flatMap((access) => access.recentCalls)
+    .sort(
+      (a, b) =>
+        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+    );
 
-  const filteredAccessData = merchantAPIAccess.filter(access =>
-    access.merchantName.toLowerCase().includes(searchText.toLowerCase()) ||
-    access.apiName.toLowerCase().includes(searchText.toLowerCase())
+  const filteredAccessData = merchantAPIAccess.filter(
+    (access) =>
+      access.merchantName.toLowerCase().includes(searchText.toLowerCase()) ||
+      access.apiName.toLowerCase().includes(searchText.toLowerCase()),
   );
 
-  const filteredRecentCalls = recentAPICalls.filter(call =>
-    call.merchantName.toLowerCase().includes(searchText.toLowerCase()) ||
-    call.apiName.toLowerCase().includes(searchText.toLowerCase())
+  const filteredRecentCalls = recentAPICalls.filter(
+    (call) =>
+      call.merchantName.toLowerCase().includes(searchText.toLowerCase()) ||
+      call.apiName.toLowerCase().includes(searchText.toLowerCase()),
   );
 
   const showDrawer = (record: MerchantAPIAccess) => {
@@ -195,11 +245,11 @@ export const APICallsPage = () => {
     setLoading(true);
     try {
       // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 800));
+      await new Promise((resolve) => setTimeout(resolve, 800));
 
       // In a real app, you would update your state or refetch data here
       message.success(
-        `${selectedRecord.merchantName} has been ${selectedRecord.blocked ? 'unblocked' : 'blocked'} from accessing ${selectedRecord.apiName}`
+        `${selectedRecord.merchantName} has been ${selectedRecord.blocked ? "unblocked" : "blocked"} from accessing ${selectedRecord.apiName}`,
       );
 
       // Update the blocked status in our mock data
@@ -226,7 +276,7 @@ export const APICallsPage = () => {
 
       setIsBlockModalVisible(false);
     } catch {
-      message.error('Failed to update access status');
+      message.error("Failed to update access status");
     } finally {
       setLoading(false);
     }
@@ -235,21 +285,39 @@ export const APICallsPage = () => {
   const getStatusTag = (status: string) => {
     switch (status) {
       case "success":
-        return <Tag icon={<CheckOutlined />} color="green">Success</Tag>;
+        return (
+          <Tag icon={<CheckOutlined />} color="green">
+            Success
+          </Tag>
+        );
       case "failed":
-        return <Tag icon={<WarningOutlined />} color="orange">Failed</Tag>;
+        return (
+          <Tag icon={<WarningOutlined />} color="orange">
+            Failed
+          </Tag>
+        );
       case "blocked":
-        return <Tag icon={<StopOutlined />} color="red">Blocked</Tag>;
+        return (
+          <Tag icon={<StopOutlined />} color="red">
+            Blocked
+          </Tag>
+        );
       default:
         return <Tag color="gray">Unknown</Tag>;
     }
   };
 
   const getMethodTag = (method: string) => {
-    const color = method === 'GET' ? 'blue' :
-      method === 'POST' ? 'green' :
-        method === 'PUT' ? 'orange' :
-          method === 'DELETE' ? 'red' : 'purple';
+    const color =
+      method === "GET"
+        ? "blue"
+        : method === "POST"
+          ? "green"
+          : method === "PUT"
+            ? "orange"
+            : method === "DELETE"
+              ? "red"
+              : "purple";
     return <Tag color={color}>{method}</Tag>;
   };
 
@@ -259,7 +327,9 @@ export const APICallsPage = () => {
       dataIndex: "merchantName",
       key: "merchantName",
       render: (text: string, record: MerchantAPIAccess) => (
-        <div className="font-medium">{text} <span className="text-gray-500">({record.merchantId})</span></div>
+        <div className="font-medium">
+          {text} <span className="text-gray-500">({record.merchantId})</span>
+        </div>
       ),
     },
     {
@@ -285,7 +355,9 @@ export const APICallsPage = () => {
           />
           {record.recentCalls.length > 0 && (
             <span className="ml-2 text-gray-500 text-sm">
-              {record.recentCalls[0].status === 'blocked' && blocked && '(Active block)'}
+              {record.recentCalls[0].status === "blocked" &&
+                blocked &&
+                "(Active block)"}
             </span>
           )}
         </div>
@@ -313,7 +385,7 @@ export const APICallsPage = () => {
       title: "Calls",
       dataIndex: "callCount",
       key: "callCount",
-      align: 'right' as const,
+      align: "right" as const,
     },
     {
       title: "Action",
@@ -333,7 +405,7 @@ export const APICallsPage = () => {
             icon={<StopOutlined />}
             onClick={() => showBlockModal(record)}
           >
-            {record.blocked ? 'Unblock' : 'Block'}
+            {record.blocked ? "Unblock" : "Block"}
           </Button>
         </Space>
       ),
@@ -346,7 +418,9 @@ export const APICallsPage = () => {
       dataIndex: "merchantName",
       key: "merchantName",
       render: (text: string, record: APICall) => (
-        <div className="font-medium">{text} <span className="text-gray-500">({record.merchantId})</span></div>
+        <div className="font-medium">
+          {text} <span className="text-gray-500">({record.merchantId})</span>
+        </div>
       ),
     },
     {
@@ -498,12 +572,13 @@ export const APICallsPage = () => {
             <Divider orientation="left">Recent Calls</Divider>
             <div className="space-y-2">
               {selectedRecord.recentCalls.length > 0 ? (
-                selectedRecord.recentCalls.map(call => (
+                selectedRecord.recentCalls.map((call) => (
                   <Card
                     key={call.id}
                     size="small"
-                    className={`cursor-pointer hover:bg-gray-50 ${selectedCall?.id === call.id ? 'bg-blue-50' : ''
-                      }`}
+                    className={`cursor-pointer hover:bg-gray-50 ${
+                      selectedCall?.id === call.id ? "bg-blue-50" : ""
+                    }`}
                     onClick={() => showCallDetails(call)}
                   >
                     <div className="flex justify-between items-center">
@@ -511,7 +586,9 @@ export const APICallsPage = () => {
                         {getMethodTag(call.method)}
                         <div>
                           <div>{new Date(call.timestamp).toLocaleString()}</div>
-                          <div className="text-gray-500 text-sm">IP: {call.ipAddress}</div>
+                          <div className="text-gray-500 text-sm">
+                            IP: {call.ipAddress}
+                          </div>
                         </div>
                       </div>
                       {getStatusTag(call.status)}
@@ -589,7 +666,7 @@ export const APICallsPage = () => {
 
       {/* Block/Unblock Confirmation Modal */}
       <Modal
-        title={`${selectedRecord?.blocked ? 'Unblock' : 'Block'} API Access`}
+        title={`${selectedRecord?.blocked ? "Unblock" : "Block"} API Access`}
         open={isBlockModalVisible}
         onOk={handleBlock}
         onCancel={() => setIsBlockModalVisible(false)}
@@ -598,8 +675,9 @@ export const APICallsPage = () => {
         {selectedRecord && (
           <div className="space-y-4">
             <p>
-              Are you sure you want to {selectedRecord.blocked ? 'unblock' : 'block'}{' '}
-              <strong>{selectedRecord.merchantName}</strong> from accessing{' '}
+              Are you sure you want to{" "}
+              {selectedRecord.blocked ? "unblock" : "block"}{" "}
+              <strong>{selectedRecord.merchantName}</strong> from accessing{" "}
               <strong>{selectedRecord.apiName}</strong>?
             </p>
             <div className="bg-gray-50 p-3 rounded">
@@ -609,7 +687,9 @@ export const APICallsPage = () => {
                 <div className="text-gray-500">Endpoint:</div>
                 <div>{selectedRecord.endpoint}</div>
                 <div className="text-gray-500">Last Called:</div>
-                <div>{new Date(selectedRecord.lastCalled).toLocaleString()}</div>
+                <div>
+                  {new Date(selectedRecord.lastCalled).toLocaleString()}
+                </div>
                 <div className="text-gray-500">Recent Status:</div>
                 <div>
                   {selectedRecord.recentCalls.length > 0 ? (

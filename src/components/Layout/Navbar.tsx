@@ -1,15 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  FiSettings,
-  FiEye,
-  FiLogOut,
-} from "react-icons/fi";
+import { FiSettings, FiEye, FiLogOut } from "react-icons/fi";
 import { Drawer, Dropdown } from "antd";
 // import { getSidebarItems } from "../../router/Router";
 import profile from "../../assets/images/black-ppl-img.jpg";
 import NotificationButton from "./notifications";
-import type { MenuProps } from 'antd';
+import type { MenuProps } from "antd";
 
 // interface SidebarItem {
 //   name: string;
@@ -60,26 +56,26 @@ const Topbar: React.FC<TopbarProps> = () => {
   useEffect(() => {
     const fetchUserData = () => {
       try {
-        const userString = sessionStorage.getItem('user');
+        const userString = sessionStorage.getItem("user");
         if (userString) {
           const parsedUser = JSON.parse(userString);
           setUserData(parsedUser);
         } else {
           // If no user in sessionStorage, check localStorage
-          const localUserString = localStorage.getItem('user');
+          const localUserString = localStorage.getItem("user");
           if (localUserString) {
             const parsedUser = JSON.parse(localUserString);
             setUserData(parsedUser);
             // Also set in sessionStorage for consistency
-            sessionStorage.setItem('user', localUserString);
+            sessionStorage.setItem("user", localUserString);
           } else {
             // If no user found, redirect to login
-            navigate('/login');
+            navigate("/login");
           }
         }
       } catch (error) {
-        console.error('Error parsing user data:', error);
-        navigate('/login');
+        console.error("Error parsing user data:", error);
+        navigate("/login");
       } finally {
         setLoading(false);
       }
@@ -114,17 +110,17 @@ const Topbar: React.FC<TopbarProps> = () => {
 
   const handleLogout = () => {
     // Clear user data from storage
-    sessionStorage.removeItem('user');
-    localStorage.removeItem('user');
+    sessionStorage.removeItem("user");
+    localStorage.removeItem("user");
 
     // Redirect to login page
-    navigate('/login');
+    navigate("/login");
   };
 
   // Create profile menu items
-  const profileMenuItems: MenuProps['items'] = [
+  const profileMenuItems: MenuProps["items"] = [
     {
-      key: 'profile-header',
+      key: "profile-header",
       label: (
         <div className="px-4 py-3 bg-linear-to-r from-gray-50 to-gray-100 border-b border-gray-200">
           <div className="flex items-center space-x-3">
@@ -141,47 +137,45 @@ const Topbar: React.FC<TopbarProps> = () => {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">
-                {userData?.name || 'Admin User'}
+                {userData?.name || "Admin User"}
               </p>
               <p className="text-xs text-gray-600 truncate">
-                {userData?.email || 'admin@example.com'}
+                {userData?.email || "admin@example.com"}
               </p>
               <p className="text-xs text-gray-500 mt-1">
-                Role: {userData?.role || 'Administrator'}
+                Role: {userData?.role || "Administrator"}
               </p>
             </div>
           </div>
         </div>
       ),
       disabled: true,
-      style: { cursor: 'default', padding: 0, backgroundColor: 'transparent' },
+      style: { cursor: "default", padding: 0, backgroundColor: "transparent" },
     },
     {
-      type: 'divider',
-      style: { margin: '4px 0' },
+      type: "divider",
+      style: { margin: "4px 0" },
     },
     {
-      key: 'view-profile',
+      key: "view-profile",
       icon: <FiEye className="text-gray-600" />,
-      label: 'View Profile',
-      onClick: () => navigate('/profile'),
+      label: "View Profile",
+      onClick: () => navigate("/profile"),
     },
     {
-      key: 'settings',
+      key: "settings",
       icon: <FiSettings className="text-gray-600" />,
-      label: 'Settings',
-      onClick: () => navigate('/settings'),
+      label: "Settings",
+      onClick: () => navigate("/settings"),
     },
     {
-      type: 'divider',
-      style: { margin: '4px 0' },
+      type: "divider",
+      style: { margin: "4px 0" },
     },
     {
-      key: 'logout',
+      key: "logout",
       icon: <FiLogOut className="text-red-500" />,
-      label: (
-        <span className="text-red-600 font-medium">Sign out</span>
-      ),
+      label: <span className="text-red-600 font-medium">Sign out</span>,
       onClick: handleLogout,
     },
   ];
@@ -215,7 +209,7 @@ const Topbar: React.FC<TopbarProps> = () => {
           <div className="flex items-center space-x-4">
             <div>
               <h1 className="text-lg font-semibold text-gray-900">
-                Welcome {userData?.name?.split(' ')[0] || 'Admin'},
+                Welcome {userData?.name?.split(" ")[0] || "Admin"},
               </h1>
               <p className="text-sm text-gray-600">
                 Check out your dashboard activities
@@ -287,7 +281,7 @@ const Topbar: React.FC<TopbarProps> = () => {
                   }}
                 />
                 <span className="hidden md:inline text-sm font-medium text-gray-700">
-                  {userData?.name?.split(' ')[0] || 'Admin'}
+                  {userData?.name?.split(" ")[0] || "Admin"}
                 </span>
               </button>
             </Dropdown>
@@ -307,14 +301,19 @@ const Topbar: React.FC<TopbarProps> = () => {
         {notifications.length > 0 ? (
           <div className="space-y-4">
             {notifications.map((notif) => (
-              <div key={notif.id} className="border-b border-gray-200 pb-3 last:border-b-0">
+              <div
+                key={notif.id}
+                className="border-b border-gray-200 pb-3 last:border-b-0"
+              >
                 <p className="text-sm text-gray-800">{notif.message}</p>
                 <p className="text-xs text-gray-500 mt-1">{notif.time}</p>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-gray-500 text-center py-8">No notifications</p>
+          <p className="text-sm text-gray-500 text-center py-8">
+            No notifications
+          </p>
         )}
       </Drawer>
     </nav>

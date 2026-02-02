@@ -8,7 +8,7 @@ interface ProtectedRoutesProps {
 
 const ProtectedRoutes = ({ children }: ProtectedRoutesProps) => {
   const location = useLocation();
-  
+
   const authStatus = isAuthenticated();
 
   if (!authStatus) {

@@ -1,172 +1,172 @@
 // store/authApi.ts
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
 // Login Types
 export interface LoginRequest {
-  email: string
-  password: string
+  email: string;
+  password: string;
 }
 
 export interface LoginResponse {
-  statuscode: string
-  statusmessage: string
-  role: string | null
-  status: string | null
-  staffName: string | null
-  department: string | null
-  staffId: string | null
-  branch: string | null
+  statuscode: string;
+  statusmessage: string;
+  role: string | null;
+  status: string | null;
+  staffName: string | null;
+  department: string | null;
+  staffId: string | null;
+  branch: string | null;
 }
 
 // Company Types
 export interface Company {
-  id: string
-  parent_id: string
-  collections_Account: string | null
-  parent_name: string
-  isAgent: boolean | null
-  email?: string
-  phone?: string
-  address?: string
-  status?: string
-  business_name?: string
-  created_at?: string
-  updated_at?: string
-  description?: string
-  website?: string
-  location?: string
-  verified?: boolean
+  id: string;
+  parent_id: string;
+  collections_Account: string | null;
+  parent_name: string;
+  isAgent: boolean | null;
+  email?: string;
+  phone?: string;
+  address?: string;
+  status?: string;
+  business_name?: string;
+  created_at?: string;
+  updated_at?: string;
+  description?: string;
+  website?: string;
+  location?: string;
+  verified?: boolean;
 }
 
 export interface CompaniesResponse {
-  statusCode: string
-  statusMessage: string
+  statusCode: string;
+  statusMessage: string;
   data: {
-    data: Company[]
-    total: number
-    page: number
-    pageSize: number
-  }
+    data: Company[];
+    total: number;
+    page: number;
+    pageSize: number;
+  };
 }
 
 export interface CompaniesRequest {
-  page?: number
-  pageSize?: number
-  parent_name?: string
-  parent_id?: string
-  sortBy?: string
-  sortOrder?: 'asc' | 'desc'
-  search?: string
+  page?: number;
+  pageSize?: number;
+  parent_name?: string;
+  parent_id?: string;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  search?: string;
 }
 
 // Customer Types
 export interface Customer {
-  id: string
-  account_number: string
-  first_name: string
-  last_name: string
-  middle_name: string | null
-  status: string
-  tier: number
-  parent_company_id: string
-  balance: number
-  phone_number: string
-  date_of_birth: string
-  address: string
-  date_created: string
-  date_time_created: string
-  lga: string
-  state: string
-  street: string
-  email: string
-  customer_Name: string
-  upgrade_Status: string | null
-  collections_Account: string | null
-  deleted: boolean | null
-  isAgent: boolean
-  expiresAt: string | null
-  isUsed: boolean | null
-  merchantId: string | null
-  business_Name: string
+  id: string;
+  account_number: string;
+  first_name: string;
+  last_name: string;
+  middle_name: string | null;
+  status: string;
+  tier: number;
+  parent_company_id: string;
+  balance: number;
+  phone_number: string;
+  date_of_birth: string;
+  address: string;
+  date_created: string;
+  date_time_created: string;
+  lga: string;
+  state: string;
+  street: string;
+  email: string;
+  customer_Name: string;
+  upgrade_Status: string | null;
+  collections_Account: string | null;
+  deleted: boolean | null;
+  isAgent: boolean;
+  expiresAt: string | null;
+  isUsed: boolean | null;
+  merchantId: string | null;
+  business_Name: string;
 }
 
 export interface CustomersResponse {
-  statusCode: string
-  statusMessage: string
+  statusCode: string;
+  statusMessage: string;
   data: {
-    data: Customer[]
-    total: number
-    page: number
-    pageSize: number
-  }
+    data: Customer[];
+    total: number;
+    page: number;
+    pageSize: number;
+  };
 }
 
 export interface CustomersRequest {
-  page?: number
-  pageSize?: number
-  parent_company_id?: string
-  sortBy?: string
-  sortOrder?: 'asc' | 'desc'
-  account_number?: string
-  first_name?: string
-  last_name?: string
-  phone_number?: string
-  account_status?: string
-  tier?: string
+  page?: number;
+  pageSize?: number;
+  parent_company_id?: string;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  account_number?: string;
+  first_name?: string;
+  last_name?: string;
+  phone_number?: string;
+  account_status?: string;
+  tier?: string;
 }
 
 // Transaction Types
 export interface Transaction {
-  id: string
-  customer_id: string
-  originator_account_number: string
-  originator_account_name: string
-  beneficiary_account_number: string
-  beneficiary_account_name: string
-  narration: string
-  amount: number
-  status: string
-  transaction_type: "Credit" | "Debit"
-  date_created_time: string
-  transaction_id: string
-  sessionId: string
-  parentId: string
-  activityType: string
+  id: string;
+  customer_id: string;
+  originator_account_number: string;
+  originator_account_name: string;
+  beneficiary_account_number: string;
+  beneficiary_account_name: string;
+  narration: string;
+  amount: number;
+  status: string;
+  transaction_type: "Credit" | "Debit";
+  date_created_time: string;
+  transaction_id: string;
+  sessionId: string;
+  parentId: string;
+  activityType: string;
 }
 
 export interface TransactionsResponse {
-  statusCode: string
-  statusMessage: string
+  statusCode: string;
+  statusMessage: string;
   data: {
-    data: Transaction[]
-    total: number
-    page: number
-    pageSize: number
-  }
+    data: Transaction[];
+    total: number;
+    page: number;
+    pageSize: number;
+  };
 }
 
 export interface TransactionsRequest {
-  page?: number
-  pageSize?: number
-  customer_id?: string
-  parent_id?: string
-  sortBy?: string
-  sortOrder?: 'asc' | 'desc'
-  transaction_type?: "Credit" | "Debit"
-  status?: string
-  start_date?: string
-  end_date?: string
-  search?: string
-  session_id?: string
+  page?: number;
+  pageSize?: number;
+  customer_id?: string;
+  parent_id?: string;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  transaction_type?: "Credit" | "Debit";
+  status?: string;
+  start_date?: string;
+  end_date?: string;
+  search?: string;
+  session_id?: string;
 }
 
 export interface ApiError {
-  status: number
+  status: number;
   data: {
-    statuscode?: string
-    statusmessage?: string
-    error?: string
-  }
+    statuscode?: string;
+    statusmessage?: string;
+    error?: string;
+  };
 }
 
 export interface AllTransactionsRequest {
@@ -176,7 +176,7 @@ export interface AllTransactionsRequest {
   parent_id?: string;
   merchant_id?: string;
   sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
+  sortOrder?: "asc" | "desc";
   transaction_type?: "Credit" | "Debit";
   status?: string;
   start_date?: string;
@@ -191,65 +191,66 @@ export interface AllTransactionsRequest {
 
 // Biller Types
 export interface Biller {
-  id: string
-  transactionId: string | null
-  customer_id: string
-  amount: string
-  billerSlug: string
-  paymentReference: string
-  channel: string
-  phoneNumber: string | null
-  customerName: string
-  packageSlug: string
-  subCategoryBiller: string
-  billerType: string
-  status: string
-  date_created_time: string
-  activityType: string
+  id: string;
+  transactionId: string | null;
+  customer_id: string;
+  amount: string;
+  billerSlug: string;
+  paymentReference: string;
+  channel: string;
+  phoneNumber: string | null;
+  customerName: string;
+  packageSlug: string;
+  subCategoryBiller: string;
+  billerType: string;
+  status: string;
+  date_created_time: string;
+  activityType: string;
 }
 
 export interface BillersResponse {
-  statusCode: string
-  statusMessage: string
+  statusCode: string;
+  statusMessage: string;
   data: {
-    data: Biller[]
-    total: number
-    page: number
-    pageSize: number
-  }
+    data: Biller[];
+    total: number;
+    page: number;
+    pageSize: number;
+  };
 }
 
 export interface BillersRequest {
-  page?: number
-  pageSize?: number
-  sortOrder?: 'asc' | 'desc'
-  billerType?: string
-  status?: string
-  customer_id?: string
-  payment_reference?: string
+  page?: number;
+  pageSize?: number;
+  sortOrder?: "asc" | "desc";
+  billerType?: string;
+  status?: string;
+  customer_id?: string;
+  payment_reference?: string;
 }
 
 // Create API
 export const api = createApi({
-  reducerPath: 'api',
+  reducerPath: "api",
   baseQuery: fetchBaseQuery({
-    baseUrl: 'http://10.11.200.44/TrustWalletDashboardAPI/api/',
+    baseUrl: "http://10.11.200.44/TrustWalletDashboardAPI/api/",
     prepareHeaders: (headers) => {
-      headers.set('Content-Type', 'application/json')
-      const token = sessionStorage.getItem('token') || localStorage.getItem('token')
+      headers.set("Content-Type", "application/json");
+      const token =
+        sessionStorage.getItem("token") || localStorage.getItem("token");
       if (token) {
-        headers.set('Authorization', `Bearer ${token}`)
+        headers.set("Authorization", `Bearer ${token}`);
       }
-      return headers
+      return headers;
     },
   }),
-  tagTypes: ['Companies', 'Auth', 'Customers', 'Transactions', 'Billers'],
+  tagTypes: ["Companies", "Auth", "Customers", "Transactions", "Billers"],
   endpoints: (builder) => ({
     // Login endpoint
     login: builder.mutation<LoginResponse, LoginRequest>({
       query: (credentials) => ({
-        url: 'users/login',
-        method: 'POST',
+        url: "users/login",
+        method: "POST",
         body: credentials,
       }),
       transformResponse: (response: LoginResponse) => {
@@ -260,48 +261,56 @@ export const api = createApi({
             role: response.role,
             department: response.department,
             branch: response.branch,
-            status: response.status
-          }
-          sessionStorage.setItem('user', JSON.stringify(userData))
+            status: response.status,
+          };
+          sessionStorage.setItem("user", JSON.stringify(userData));
 
-          const token = `auth-token-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-          sessionStorage.setItem('token', token)
+          const token = `auth-token-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+          sessionStorage.setItem("token", token);
         }
-        return response
+        return response;
       },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       transformErrorResponse: (response: { status: number; data: any }) => {
         return {
           status: response.status,
           data: response.data,
-        }
+        };
       },
-      invalidatesTags: ['Auth'],
+      invalidatesTags: ["Auth"],
     }),
 
     // Get companies with pagination
     getCompanies: builder.query<CompaniesResponse, CompaniesRequest>({
       query: (params) => {
-        const { page = 1, pageSize = 10, parent_name, parent_id, sortBy, sortOrder, search } = params
+        const {
+          page = 1,
+          pageSize = 10,
+          parent_name,
+          parent_id,
+          sortBy,
+          sortOrder,
+          search,
+        } = params;
 
-        const queryParams = new URLSearchParams()
-        queryParams.append('page', page.toString())
-        queryParams.append('pageSize', pageSize.toString())
+        const queryParams = new URLSearchParams();
+        queryParams.append("page", page.toString());
+        queryParams.append("pageSize", pageSize.toString());
 
-        if (parent_name) queryParams.append('parent_name', parent_name)
-        if (parent_id) queryParams.append('parent_id', parent_id)
-        if (sortBy) queryParams.append('sortBy', sortBy)
-        if (sortOrder) queryParams.append('sortOrder', sortOrder)
-        if (search) queryParams.append('search', search)
+        if (parent_name) queryParams.append("parent_name", parent_name);
+        if (parent_id) queryParams.append("parent_id", parent_id);
+        if (sortBy) queryParams.append("sortBy", sortBy);
+        if (sortOrder) queryParams.append("sortOrder", sortOrder);
+        if (search) queryParams.append("search", search);
 
-        const url = `companies?${queryParams.toString()}`
-        console.log('Companies API URL:', url)
+        const url = `companies?${queryParams.toString()}`;
+        console.log("Companies API URL:", url);
         return {
           url,
-          method: 'GET',
-        }
+          method: "GET",
+        };
       },
-      providesTags: ['Companies'],
+      providesTags: ["Companies"],
     }),
 
     // Get customers endpoint
@@ -318,37 +327,43 @@ export const api = createApi({
           last_name,
           phone_number,
           account_status,
-          tier
-        } = params
+          tier,
+        } = params;
 
-        const queryParams = new URLSearchParams()
-        queryParams.append('page', page.toString())
-        queryParams.append('pageSize', pageSize.toString())
+        const queryParams = new URLSearchParams();
+        queryParams.append("page", page.toString());
+        queryParams.append("pageSize", pageSize.toString());
 
-        if (parent_company_id) queryParams.append('parent_company_id', parent_company_id)
-        if (sortBy) queryParams.append('sortBy', sortBy)
-        if (sortOrder) queryParams.append('sortOrder', sortOrder)
-        if (account_number) queryParams.append('account_number', account_number)
-        if (first_name) queryParams.append('first_name', first_name)
-        if (last_name) queryParams.append('last_name', last_name)
-        if (phone_number) queryParams.append('phone_number', phone_number)
-        if (account_status) queryParams.append('account_status', account_status)
-        if (tier) queryParams.append('tier', tier)
+        if (parent_company_id)
+          queryParams.append("parent_company_id", parent_company_id);
+        if (sortBy) queryParams.append("sortBy", sortBy);
+        if (sortOrder) queryParams.append("sortOrder", sortOrder);
+        if (account_number)
+          queryParams.append("account_number", account_number);
+        if (first_name) queryParams.append("first_name", first_name);
+        if (last_name) queryParams.append("last_name", last_name);
+        if (phone_number) queryParams.append("phone_number", phone_number);
+        if (account_status)
+          queryParams.append("account_status", account_status);
+        if (tier) queryParams.append("tier", tier);
 
-        const url = `customers?${queryParams.toString()}`
-        console.log('Customers API URL:', url)
+        const url = `customers?${queryParams.toString()}`;
+        console.log("Customers API URL:", url);
         return {
           url,
-          method: 'GET',
-        }
+          method: "GET",
+        };
       },
       providesTags: (result) =>
         result
           ? [
-            ...result.data.data.map(({ id }) => ({ type: 'Customers' as const, id })),
-            { type: 'Customers', id: 'LIST' },
-          ]
-          : [{ type: 'Customers', id: 'LIST' }],
+              ...result.data.data.map(({ id }) => ({
+                type: "Customers" as const,
+                id,
+              })),
+              { type: "Customers", id: "LIST" },
+            ]
+          : [{ type: "Customers", id: "LIST" }],
     }),
 
     // Get transactions endpoint
@@ -360,46 +375,54 @@ export const api = createApi({
           customer_id,
           parent_id,
           sortBy,
-          sortOrder = 'desc',
+          sortOrder = "desc",
           transaction_type,
           status,
           start_date,
           end_date,
-          search
-        } = params
+          search,
+        } = params;
 
-        const queryParams = new URLSearchParams()
-        queryParams.append('page', page.toString())
-        queryParams.append('pageSize', pageSize.toString())
+        const queryParams = new URLSearchParams();
+        queryParams.append("page", page.toString());
+        queryParams.append("pageSize", pageSize.toString());
 
-        if (customer_id) queryParams.append('customer_id', customer_id)
-        if (parent_id) queryParams.append('parent_id', parent_id)
-        if (sortBy) queryParams.append('sortBy', sortBy)
-        if (sortOrder) queryParams.append('sortOrder', sortOrder)
-        if (transaction_type) queryParams.append('transaction_type', transaction_type)
-        if (status) queryParams.append('status', status)
-        if (start_date) queryParams.append('start_date', start_date)
-        if (end_date) queryParams.append('end_date', end_date)
-        if (search) queryParams.append('search', search)
-        if (params.session_id) queryParams.append('session_id', params.session_id)
+        if (customer_id) queryParams.append("customer_id", customer_id);
+        if (parent_id) queryParams.append("parent_id", parent_id);
+        if (sortBy) queryParams.append("sortBy", sortBy);
+        if (sortOrder) queryParams.append("sortOrder", sortOrder);
+        if (transaction_type)
+          queryParams.append("transaction_type", transaction_type);
+        if (status) queryParams.append("status", status);
+        if (start_date) queryParams.append("start_date", start_date);
+        if (end_date) queryParams.append("end_date", end_date);
+        if (search) queryParams.append("search", search);
+        if (params.session_id)
+          queryParams.append("session_id", params.session_id);
 
-        const url = `transactions?${queryParams.toString()}`
-        console.log('Transactions API URL:', url)
+        const url = `transactions?${queryParams.toString()}`;
+        console.log("Transactions API URL:", url);
         return {
           url,
-          method: 'GET',
-        }
+          method: "GET",
+        };
       },
       providesTags: (result) =>
         result
           ? [
-            ...result.data.data.map(({ id }) => ({ type: 'Transactions' as const, id })),
-            { type: 'Transactions', id: 'LIST' },
-          ]
-          : [{ type: 'Transactions', id: 'LIST' }],
+              ...result.data.data.map(({ id }) => ({
+                type: "Transactions" as const,
+                id,
+              })),
+              { type: "Transactions", id: "LIST" },
+            ]
+          : [{ type: "Transactions", id: "LIST" }],
     }),
     // Get all transactions with comprehensive filtering
-    getAllTransactions: builder.query<TransactionsResponse, AllTransactionsRequest>({
+    getAllTransactions: builder.query<
+      TransactionsResponse,
+      AllTransactionsRequest
+    >({
       query: (params) => {
         const {
           page = 1,
@@ -408,7 +431,7 @@ export const api = createApi({
           parent_id,
           merchant_id,
           sortBy,
-          sortOrder = 'desc',
+          sortOrder = "desc",
           transaction_type,
           status,
           start_date,
@@ -417,44 +440,59 @@ export const api = createApi({
           originator_account_number,
           beneficiary_account_number,
           min_amount,
-          max_amount
-        } = params
+          max_amount,
+        } = params;
 
-        const queryParams = new URLSearchParams()
-        queryParams.append('page', page.toString())
-        queryParams.append('pageSize', pageSize.toString())
+        const queryParams = new URLSearchParams();
+        queryParams.append("page", page.toString());
+        queryParams.append("pageSize", pageSize.toString());
 
         // Add all optional parameters
-        if (customer_id) queryParams.append('customer_id', customer_id)
-        if (parent_id) queryParams.append('parent_id', parent_id)
-        if (merchant_id) queryParams.append('merchant_id', merchant_id)
-        if (sortBy) queryParams.append('sortBy', sortBy)
-        if (sortOrder) queryParams.append('sortOrder', sortOrder)
-        if (transaction_type) queryParams.append('transaction_type', transaction_type)
-        if (status) queryParams.append('status', status)
-        if (start_date) queryParams.append('start_date', start_date)
-        if (end_date) queryParams.append('end_date', end_date)
-        if (search) queryParams.append('search', search)
-        if (params.session_id) queryParams.append('session_id', params.session_id)
-        if (originator_account_number) queryParams.append('originator_account_number', originator_account_number)
-        if (beneficiary_account_number) queryParams.append('beneficiary_account_number', beneficiary_account_number)
-        if (min_amount !== undefined) queryParams.append('min_amount', min_amount.toString())
-        if (max_amount !== undefined) queryParams.append('max_amount', max_amount.toString())
+        if (customer_id) queryParams.append("customer_id", customer_id);
+        if (parent_id) queryParams.append("parent_id", parent_id);
+        if (merchant_id) queryParams.append("merchant_id", merchant_id);
+        if (sortBy) queryParams.append("sortBy", sortBy);
+        if (sortOrder) queryParams.append("sortOrder", sortOrder);
+        if (transaction_type)
+          queryParams.append("transaction_type", transaction_type);
+        if (status) queryParams.append("status", status);
+        if (start_date) queryParams.append("start_date", start_date);
+        if (end_date) queryParams.append("end_date", end_date);
+        if (search) queryParams.append("search", search);
+        if (params.session_id)
+          queryParams.append("session_id", params.session_id);
+        if (originator_account_number)
+          queryParams.append(
+            "originator_account_number",
+            originator_account_number,
+          );
+        if (beneficiary_account_number)
+          queryParams.append(
+            "beneficiary_account_number",
+            beneficiary_account_number,
+          );
+        if (min_amount !== undefined)
+          queryParams.append("min_amount", min_amount.toString());
+        if (max_amount !== undefined)
+          queryParams.append("max_amount", max_amount.toString());
 
-        const url = `transactions?${queryParams.toString()}`
-        console.log('All Transactions API URL:', url)
+        const url = `transactions?${queryParams.toString()}`;
+        console.log("All Transactions API URL:", url);
         return {
           url,
-          method: 'GET',
-        }
+          method: "GET",
+        };
       },
       providesTags: (result) =>
         result
           ? [
-            ...result.data.data.map(({ id }) => ({ type: 'Transactions' as const, id })),
-            { type: 'Transactions', id: 'ALL_LIST' },
-          ]
-          : [{ type: 'Transactions', id: 'ALL_LIST' }],
+              ...result.data.data.map(({ id }) => ({
+                type: "Transactions" as const,
+                id,
+              })),
+              { type: "Transactions", id: "ALL_LIST" },
+            ]
+          : [{ type: "Transactions", id: "ALL_LIST" }],
     }),
 
     // Get billers endpoint
@@ -463,37 +501,41 @@ export const api = createApi({
         const {
           page = 1,
           pageSize = 10,
-          sortOrder = 'desc',
+          sortOrder = "desc",
           billerType,
           status,
-          customer_id
-        } = params
+          customer_id,
+        } = params;
 
-        const queryParams = new URLSearchParams()
-        queryParams.append('page', page.toString())
-        queryParams.append('pageSize', pageSize.toString())
-        queryParams.append('sortOrder', sortOrder)
+        const queryParams = new URLSearchParams();
+        queryParams.append("page", page.toString());
+        queryParams.append("pageSize", pageSize.toString());
+        queryParams.append("sortOrder", sortOrder);
 
-        if (billerType) queryParams.append('billerType', billerType)
-        if (status) queryParams.append('status', status)
-        if (customer_id) queryParams.append('customer_id', customer_id)
-        if (params.payment_reference) queryParams.append('payment_reference', params.payment_reference)
+        if (billerType) queryParams.append("billerType", billerType);
+        if (status) queryParams.append("status", status);
+        if (customer_id) queryParams.append("customer_id", customer_id);
+        if (params.payment_reference)
+          queryParams.append("payment_reference", params.payment_reference);
 
         return {
           url: `billers?${queryParams.toString()}`,
-          method: 'GET',
-        }
+          method: "GET",
+        };
       },
       providesTags: (result) =>
         result
           ? [
-            ...result.data.data.map(({ id }) => ({ type: 'Billers' as const, id })),
-            { type: 'Billers', id: 'LIST' },
-          ]
-          : [{ type: 'Billers', id: 'LIST' }],
+              ...result.data.data.map(({ id }) => ({
+                type: "Billers" as const,
+                id,
+              })),
+              { type: "Billers", id: "LIST" },
+            ]
+          : [{ type: "Billers", id: "LIST" }],
     }),
   }),
-})
+});
 
 // Export hooks for usage in components
 export const {
@@ -503,4 +545,4 @@ export const {
   useGetTransactionsQuery,
   useGetAllTransactionsQuery,
   useGetBillersQuery,
-} = api
+} = api;

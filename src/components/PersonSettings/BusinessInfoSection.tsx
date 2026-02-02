@@ -1,5 +1,10 @@
-import { Button, Card, Form, Input, Typography, message } from 'antd';
-import { BankOutlined, MailOutlined, PhoneOutlined, UserOutlined } from '@ant-design/icons';
+import { Button, Card, Form, Input, Typography, message } from "antd";
+import {
+  BankOutlined,
+  MailOutlined,
+  PhoneOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
 
 const { Title } = Typography;
 
@@ -18,15 +23,19 @@ interface BusinessInfoSectionProps {
   loading: boolean;
 }
 
-export const BusinessInfoSection = ({ initialValues, onSave, loading }: BusinessInfoSectionProps) => {
+export const BusinessInfoSection = ({
+  initialValues,
+  onSave,
+  loading,
+}: BusinessInfoSectionProps) => {
   const [form] = Form.useForm();
 
   const handleSubmit = async (values: BusinessInfo) => {
     try {
       await onSave(values);
-      message.success('Business information updated successfully');
+      message.success("Business information updated successfully");
     } catch {
-      message.error('Failed to update business information');
+      message.error("Failed to update business information");
     }
   };
 
@@ -45,7 +54,9 @@ export const BusinessInfoSection = ({ initialValues, onSave, loading }: Business
         <Form.Item
           name="businessName"
           label="Business Name"
-          rules={[{ required: true, message: 'Please enter your business name' }]}
+          rules={[
+            { required: true, message: "Please enter your business name" },
+          ]}
         >
           <Input prefix={<BankOutlined />} placeholder="Your Company Inc." />
         </Form.Item>
@@ -53,7 +64,7 @@ export const BusinessInfoSection = ({ initialValues, onSave, loading }: Business
         <Form.Item
           name="contactName"
           label="Contact Person"
-          rules={[{ required: true, message: 'Please enter a contact name' }]}
+          rules={[{ required: true, message: "Please enter a contact name" }]}
         >
           <Input prefix={<UserOutlined />} placeholder="John Doe" />
         </Form.Item>
@@ -62,17 +73,22 @@ export const BusinessInfoSection = ({ initialValues, onSave, loading }: Business
           name="email"
           label="Email"
           rules={[
-            { required: true, message: 'Please enter your email' },
-            { type: 'email', message: 'Please enter a valid email' },
+            { required: true, message: "Please enter your email" },
+            { type: "email", message: "Please enter a valid email" },
           ]}
         >
-          <Input prefix={<MailOutlined />} placeholder="contact@yourcompany.com" />
+          <Input
+            prefix={<MailOutlined />}
+            placeholder="contact@yourcompany.com"
+          />
         </Form.Item>
 
         <Form.Item
           name="phone"
           label="Phone"
-          rules={[{ required: true, message: 'Please enter your phone number' }]}
+          rules={[
+            { required: true, message: "Please enter your phone number" },
+          ]}
         >
           <Input prefix={<PhoneOutlined />} placeholder="+1 (555) 123-4567" />
         </Form.Item>
@@ -80,15 +96,17 @@ export const BusinessInfoSection = ({ initialValues, onSave, loading }: Business
         <Form.Item
           name="address"
           label="Business Address"
-          rules={[{ required: true, message: 'Please enter your business address' }]}
+          rules={[
+            { required: true, message: "Please enter your business address" },
+          ]}
         >
-          <Input.TextArea rows={3} placeholder="123 Business St, City, Country" />
+          <Input.TextArea
+            rows={3}
+            placeholder="123 Business St, City, Country"
+          />
         </Form.Item>
 
-        <Form.Item
-          name="taxId"
-          label="Tax ID (Optional)"
-        >
+        <Form.Item name="taxId" label="Tax ID (Optional)">
           <Input placeholder="Tax Identification Number" />
         </Form.Item>
 

@@ -1,26 +1,26 @@
 export interface LoginRequest {
-  userName: string
-  password: string
+  userName: string;
+  password: string;
 }
 
 export interface LoginResponse {
-  token: string
-  refreshToken?: string
+  token: string;
+  refreshToken?: string;
   user: {
-    id: number
-    userName: string
-    email?: string
-    role?: string
+    id: number;
+    userName: string;
+    email?: string;
+    role?: string;
     // Add other user fields from your API response
-  }
-  expiresIn?: number
+  };
+  expiresIn?: number;
 }
 
 export interface ApiError {
-  status: number
+  status: number;
   data: {
-    message?: string
-    error?: string
-    errors?: Record<string, string[]>
-  }
+    message?: string;
+    error?: string;
+    errors?: Record<string, string[]>;
+  };
 }

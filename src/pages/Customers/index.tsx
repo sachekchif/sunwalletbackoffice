@@ -42,10 +42,9 @@ import type { Customer } from "../../store/authApi";
 import { useDispatch } from "react-redux";
 import { exportToExcel } from "../../Utils/exportUtils";
 import type { ColumnsType } from "antd/es/table";
-import dayjs from 'dayjs';
+import dayjs from "dayjs";
 
 const { Search } = Input;
-
 
 interface FilterState {
   account_number: string | undefined;
@@ -62,7 +61,9 @@ const Customers = () => {
   const [accountNumberFilter, setAccountNumberFilter] = useState("");
 
   // States
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(
+    null,
+  );
   const [isDetailModalVisible, setIsDetailModalVisible] = useState(false);
   const [appliedFilters, setAppliedFilters] = useState<FilterState>({
     account_number: undefined,
@@ -76,12 +77,14 @@ const Customers = () => {
     data: customersResponse,
     isLoading: isCustomersLoading,
     isFetching: isCustomersFetching,
-    refetch: refetchCustomers
+    refetch: refetchCustomers,
   } = useGetCustomersQuery({
     page: currentPage,
     pageSize: pageSize,
-    sortOrder: 'desc',
-    ...(appliedFilters.account_number && { account_number: appliedFilters.account_number }),
+    sortOrder: "desc",
+    ...(appliedFilters.account_number && {
+      account_number: appliedFilters.account_number,
+    }),
   });
 
   // Get merchants for filter dropdown
@@ -109,11 +112,23 @@ const Customers = () => {
   const getStatusTag = (status: string) => {
     switch (status?.toLowerCase()) {
       case "active":
-        return <Tag icon={<CheckCircleOutlined />} color="success">Active</Tag>;
+        return (
+          <Tag icon={<CheckCircleOutlined />} color="success">
+            Active
+          </Tag>
+        );
       case "inactive":
-        return <Tag icon={<CloseCircleOutlined />} color="error">Inactive</Tag>;
+        return (
+          <Tag icon={<CloseCircleOutlined />} color="error">
+            Inactive
+          </Tag>
+        );
       case "pending":
-        return <Tag icon={<ClockCircleOutlined />} color="warning">Pending</Tag>;
+        return (
+          <Tag icon={<ClockCircleOutlined />} color="warning">
+            Pending
+          </Tag>
+        );
       default:
         return <Tag color="default">{status || "Unknown"}</Tag>;
     }
@@ -121,13 +136,17 @@ const Customers = () => {
 
   const getTierTag = (tier: number) => {
     const tierColors = {
-      1: 'blue',
-      2: 'green',
-      3: 'purple',
-      4: 'orange',
-      5: 'red'
+      1: "blue",
+      2: "green",
+      3: "purple",
+      4: "orange",
+      5: "red",
     };
-    return <Tag color={tierColors[tier as keyof typeof tierColors] || 'default'}>Tier {tier}</Tag>;
+    return (
+      <Tag color={tierColors[tier as keyof typeof tierColors] || "default"}>
+        Tier {tier}
+      </Tag>
+    );
   };
 
   const handleCopyToClipboard = (text: string, messageText: string) => {
@@ -191,9 +210,11 @@ const Customers = () => {
         api.endpoints.getCustomers.initiate({
           page: 1,
           pageSize: totalCustomers || 100,
-          sortOrder: 'desc',
-          ...(appliedFilters.account_number && { account_number: appliedFilters.account_number }),
-        })
+          sortOrder: "desc",
+          ...(appliedFilters.account_number && {
+            account_number: appliedFilters.account_number,
+          }),
+        }),
       ).unwrap();
 
       return result?.data?.data || [];
@@ -215,13 +236,13 @@ const Customers = () => {
 
     const filename = `customers_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
 
-    const excelData = data.map(item => ({
+    const excelData = data.map((item) => ({
       "Account Number": item.account_number,
       "Customer Name": `${item.first_name} ${item.last_name}`,
-      "Phone": item.phone_number,
-      "Tier": `Tier ${item.tier}`,
-      "Status": item.status,
-      "Created": dayjs(item.date_created).format("MMM DD, YYYY")
+      Phone: item.phone_number,
+      Tier: `Tier ${item.tier}`,
+      Status: item.status,
+      Created: dayjs(item.date_created).format("MMM DD, YYYY"),
     }));
     exportToExcel(excelData, filename);
     message.success("Export successful");
@@ -247,7 +268,9 @@ const Customers = () => {
               <div className="text-xs text-gray-500">{record.middle_name}</div>
             )}
             {record.business_Name && (
-              <div className="text-xs text-[#065c28]">{record.business_Name}</div>
+              <div className="text-xs text-[#065c28]">
+                {record.business_Name}
+              </div>
             )}
           </div>
         </div>
@@ -329,11 +352,10 @@ const Customers = () => {
       key: "date_created",
       width: 120,
       render: (date) => (
-        <div className="text-sm">
-          {dayjs(date).format("MMM DD, YYYY")}
-        </div>
+        <div className="text-sm">{dayjs(date).format("MMM DD, YYYY")}</div>
       ),
-      sorter: (a, b) => dayjs(a.date_created).unix() - dayjs(b.date_created).unix(),
+      sorter: (a, b) =>
+        dayjs(a.date_created).unix() - dayjs(b.date_created).unix(),
     },
     {
       title: "Actions",
@@ -360,11 +382,14 @@ const Customers = () => {
       <div className="mb-6">
         <div className="flex justify-between items-start mb-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">All Virtual Accounts</h1>
-            <p className="text-gray-600">Manage and view all customers across the platform</p>
+            <h1 className="text-2xl font-bold text-gray-900">
+              All Virtual Accounts
+            </h1>
+            <p className="text-gray-600">
+              Manage and view all customers across the platform
+            </p>
           </div>
           <div>
-
             <Button
               icon={<ReloadOutlined />}
               onClick={handleRefresh}
@@ -389,7 +414,7 @@ const Customers = () => {
               title="Total Accounts"
               value={totalCustomers}
               prefix={<TeamOutlined />}
-              valueStyle={{ color: '#065c28', fontSize: '24px' }}
+              valueStyle={{ color: "#065c28", fontSize: "24px" }}
             />
           </Card>
         </Row>
@@ -399,11 +424,18 @@ const Customers = () => {
           <div className="mb-6">
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
               <div>
-                <h3 className="text-lg font-semibold text-gray-900">Customer List</h3>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Customer List
+                </h3>
                 <p className="text-gray-600">
                   {hasActiveFilters ? "Filtered customers" : "All customers"}
                   {hasActiveFilters && (
-                    <Button type="link" size="small" onClick={resetFilters} className="ml-2">
+                    <Button
+                      type="link"
+                      size="small"
+                      onClick={resetFilters}
+                      className="ml-2"
+                    >
                       Clear filters
                     </Button>
                   )}
@@ -445,13 +477,14 @@ const Customers = () => {
                     value={accountNumberFilter}
                     onChange={(e) => setAccountNumberFilter(e.target.value)}
                     allowClear
-                    style={{ width: '100%' }}
+                    style={{ width: "100%" }}
                     prefix={<BankOutlined />}
                   />
                 </div>
               </div>
               <div className="mt-2 text-xs text-gray-500">
-                Enter exact account number to filter customers. Only one filter available.
+                Enter exact account number to filter customers. Only one filter
+                available.
               </div>
             </div>
 
@@ -459,12 +492,21 @@ const Customers = () => {
             {hasActiveFilters && (
               <div className="mb-4 p-3 bg-green-50 rounded-lg">
                 <div className="flex flex-wrap gap-2 items-center">
-                  <span className="text-sm font-medium text-[#065c28]">Active Filter:</span>
+                  <span className="text-sm font-medium text-[#065c28]">
+                    Active Filter:
+                  </span>
                   {appliedFilters.account_number && (
-                    <Tag color="blue" closable onClose={() => {
-                      setAccountNumberFilter('');
-                      setAppliedFilters(prev => ({ ...prev, account_number: undefined }));
-                    }}>
+                    <Tag
+                      color="blue"
+                      closable
+                      onClose={() => {
+                        setAccountNumberFilter("");
+                        setAppliedFilters((prev) => ({
+                          ...prev,
+                          account_number: undefined,
+                        }));
+                      }}
+                    >
                       Account Number: {appliedFilters.account_number}
                     </Tag>
                   )}
@@ -515,7 +557,7 @@ const Customers = () => {
                 loading={isCustomersFetching}
                 onRow={(record) => ({
                   onClick: () => handleViewCustomerDetails(record),
-                  style: { cursor: 'pointer' }
+                  style: { cursor: "pointer" },
                 })}
               />
             </>
@@ -538,12 +580,18 @@ const Customers = () => {
         {selectedCustomer && (
           <div className="space-y-4">
             <div className="flex items-center gap-4 mb-4">
-              <Avatar size={64} icon={<UserOutlined />} className="bg-green-50 text-[#065c28]" />
+              <Avatar
+                size={64}
+                icon={<UserOutlined />}
+                className="bg-green-50 text-[#065c28]"
+              />
               <div>
                 <h3 className="text-xl font-bold">
                   {selectedCustomer.first_name} {selectedCustomer.last_name}
                 </h3>
-                <p className="text-gray-600">{selectedCustomer.customer_Name}</p>
+                <p className="text-gray-600">
+                  {selectedCustomer.customer_Name}
+                </p>
                 <div className="flex gap-2 mt-2">
                   {getStatusTag(selectedCustomer.status)}
                   {getTierTag(selectedCustomer.tier)}
@@ -554,13 +602,20 @@ const Customers = () => {
             <Descriptions column={2} bordered size="small">
               <Descriptions.Item label="Account Number">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-bold">{selectedCustomer.account_number}</span>
+                  <span className="font-mono font-bold">
+                    {selectedCustomer.account_number}
+                  </span>
                   <Tooltip title="Copy account number">
                     <Button
                       type="text"
                       icon={<CopyOutlined />}
                       size="small"
-                      onClick={() => handleCopyToClipboard(selectedCustomer.account_number, "Account number")}
+                      onClick={() =>
+                        handleCopyToClipboard(
+                          selectedCustomer.account_number,
+                          "Account number",
+                        )
+                      }
                     />
                   </Tooltip>
                 </div>
@@ -582,7 +637,7 @@ const Customers = () => {
               <Descriptions.Item label="Email">
                 <div className="flex items-center gap-1">
                   <MailOutlined />
-                  <span>{selectedCustomer.email || 'N/A'}</span>
+                  <span>{selectedCustomer.email || "N/A"}</span>
                 </div>
               </Descriptions.Item>
 
@@ -591,7 +646,9 @@ const Customers = () => {
               </Descriptions.Item>
 
               <Descriptions.Item label="Created Date">
-                {dayjs(selectedCustomer.date_created).format("MMM DD, YYYY hh:mm A")}
+                {dayjs(selectedCustomer.date_created).format(
+                  "MMM DD, YYYY hh:mm A",
+                )}
               </Descriptions.Item>
 
               <Descriptions.Item label="Address" span={2}>
@@ -607,17 +664,17 @@ const Customers = () => {
               </Descriptions.Item>
 
               <Descriptions.Item label="Business Name">
-                {selectedCustomer.business_Name || 'N/A'}
+                {selectedCustomer.business_Name || "N/A"}
               </Descriptions.Item>
 
               <Descriptions.Item label="Collections Account">
-                {selectedCustomer.collections_Account || 'N/A'}
+                {selectedCustomer.collections_Account || "N/A"}
               </Descriptions.Item>
 
               {selectedCustomer.isAgent !== null && (
                 <Descriptions.Item label="Is Agent">
-                  <Tag color={selectedCustomer.isAgent ? 'green' : 'default'}>
-                    {selectedCustomer.isAgent ? 'Yes' : 'No'}
+                  <Tag color={selectedCustomer.isAgent ? "green" : "default"}>
+                    {selectedCustomer.isAgent ? "Yes" : "No"}
                   </Tag>
                 </Descriptions.Item>
               )}
@@ -625,7 +682,7 @@ const Customers = () => {
           </div>
         )}
       </Modal>
-    </div >
+    </div>
   );
 };
 

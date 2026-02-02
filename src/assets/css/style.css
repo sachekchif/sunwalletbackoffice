@@ -103,7 +103,8 @@ body {
 
 /* Keyframes for the bounce effect */
 @keyframes bounce {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0);
   }
   50% {
@@ -114,7 +115,6 @@ body {
 .download-button:hover {
   animation: none;
 }
-
 
 .left-sidebar {
   width: 280px;
@@ -251,7 +251,6 @@ background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
   background-color: hsla(354, 70%, 85%, 1);
 }
 
-
 .acct-risk-failed {
   border: 1px solid hsla(354, 70%, 85%, 1);
   background-color: hsla(354, 70%, 50%, 1);
@@ -270,7 +269,7 @@ background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
 .acct-risk-warning {
   border: 1px solid rgb(250, 183, 134);
-  background-color:  hsla(25, 96%, 50%, 1);
+  background-color: hsla(25, 96%, 50%, 1);
 }
 
 .acct-purple {

@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -27,7 +26,6 @@ import {
   CloseCircleOutlined,
   UserOutlined,
   ArrowRightOutlined,
-
 } from "@ant-design/icons";
 import { FiActivity, FiBriefcase } from "react-icons/fi";
 import { useGetCompaniesQuery, api } from "../../store/authApi";
@@ -125,12 +123,28 @@ const CompanyDetailsDrawer: React.FC<CompanyDetailsDrawerProps> = ({
         </div>
 
         {/* Agent Status Details */}
-        <Card size="small" title="Agent Status" extra={<FiBriefcase className="text-blue-500" />}>
+        <Card
+          size="small"
+          title="Agent Status"
+          extra={<FiBriefcase className="text-blue-500" />}
+        >
           <div className="space-y-3">
             <div className="flex justify-between items-center">
               <span className="text-sm">Agent Type</span>
-              <Tag color={company.isAgent ? "green" : company.isAgent === false ? "red" : "orange"}>
-                {company.isAgent ? "Agent" : company.isAgent === false ? "Non-Agent" : "Unknown"}
+              <Tag
+                color={
+                  company.isAgent
+                    ? "green"
+                    : company.isAgent === false
+                      ? "red"
+                      : "orange"
+                }
+              >
+                {company.isAgent
+                  ? "Agent"
+                  : company.isAgent === false
+                    ? "Non-Agent"
+                    : "Unknown"}
               </Tag>
             </div>
             <div className="flex justify-between items-center">
@@ -143,7 +157,11 @@ const CompanyDetailsDrawer: React.FC<CompanyDetailsDrawerProps> = ({
         </Card>
 
         {/* Activity Stats */}
-        <Card size="small" title="Activity" extra={<FiActivity className="text-purple-500" />}>
+        <Card
+          size="small"
+          title="Activity"
+          extra={<FiActivity className="text-purple-500" />}
+        >
           <div className="space-y-3">
             <div className="flex justify-between items-center">
               <span className="text-sm">Parent Company</span>
@@ -208,7 +226,7 @@ const AllMerchantsPage = () => {
 
   // Handle search on Enter key press
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       handleSearch();
     }
   };
@@ -241,9 +259,7 @@ const AllMerchantsPage = () => {
       dataIndex: "parent_name",
       key: "parent_name",
       width: 200,
-      render: (name) => (
-        <div className="font-medium">{name}</div>
-      ),
+      render: (name) => <div className="font-medium">{name}</div>,
     },
     {
       title: "Account Number",
@@ -314,7 +330,8 @@ const AllMerchantsPage = () => {
   // Get search status message
   const getSearchStatusMessage = () => {
     if (isLoading) return "Searching...";
-    if (activeSearchText) return `Search results for: "${decodeURIComponent(activeSearchText)}"`;
+    if (activeSearchText)
+      return `Search results for: "${decodeURIComponent(activeSearchText)}"`;
     return "";
   };
 
@@ -329,7 +346,7 @@ const AllMerchantsPage = () => {
           parent_name: activeSearchText,
           sortBy,
           sortOrder,
-        })
+        }),
       ).unwrap();
 
       const data = result?.data?.data || [];
@@ -343,7 +360,11 @@ const AllMerchantsPage = () => {
       const excelData = data.map((item: any) => ({
         "Company Name": item.parent_name,
         "Account Number": item.collections_Account || "N/A",
-        "Agent Status": item.isAgent ? "Agent" : item.isAgent === false ? "Non-Agent" : "Unknown",
+        "Agent Status": item.isAgent
+          ? "Agent"
+          : item.isAgent === false
+            ? "Non-Agent"
+            : "Unknown",
       }));
 
       exportToExcel(excelData, filename);
@@ -403,11 +424,7 @@ const AllMerchantsPage = () => {
             />
 
             {(searchText || activeSearchText) && (
-              <Button
-                onClick={resetFilters}
-                type="text"
-                danger
-              >
+              <Button onClick={resetFilters} type="text" danger>
                 Clear
               </Button>
             )}
@@ -439,11 +456,15 @@ const AllMerchantsPage = () => {
         {/* Active filters display */}
         <div className="mt-3 flex items-center gap-2">
           {activeSearchText && (
-            <Tag color="blue" closable onClose={() => {
-              setActiveSearchText("");
-              setSearchText("");
-              setPage(1);
-            }}>
+            <Tag
+              color="blue"
+              closable
+              onClose={() => {
+                setActiveSearchText("");
+                setSearchText("");
+                setPage(1);
+              }}
+            >
               Search: {decodeURIComponent(activeSearchText)}
             </Tag>
           )}
@@ -463,7 +484,10 @@ const AllMerchantsPage = () => {
         <Alert
           message="Error Loading Companies"
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          description={(error as any)?.data?.statusMessage || "Unable to load companies data. Please try again."}
+          description={
+            (error as any)?.data?.statusMessage ||
+            "Unable to load companies data. Please try again."
+          }
           type="error"
           showIcon
           action={
@@ -478,7 +502,6 @@ const AllMerchantsPage = () => {
       {/* Companies Table */}
       {!isLoading && !isError && (
         <Card>
-
           {companies.length === 0 ? (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -497,14 +520,18 @@ const AllMerchantsPage = () => {
           ) : (
             <Table
               columns={columns}
-              dataSource={companies.map(company => ({ ...company, key: company.id }))}
+              dataSource={companies.map((company) => ({
+                ...company,
+                key: company.id,
+              }))}
               pagination={{
                 current: page,
                 pageSize: pageSize,
                 total: totalCompanies,
                 showSizeChanger: true,
                 showQuickJumper: true,
-                showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} companies`,
+                showTotal: (total, range) =>
+                  `${range[0]}-${range[1]} of ${total} companies`,
               }}
               onChange={handleTableChange}
               // scroll={{ x: 1200 }}

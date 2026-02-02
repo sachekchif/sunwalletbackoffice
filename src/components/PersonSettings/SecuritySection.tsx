@@ -1,6 +1,20 @@
-import { Button, Card, Divider, Space, Switch, Tag, Typography, message, Popover } from 'antd';
-import { LockOutlined, SafetyOutlined, QrcodeOutlined } from '@ant-design/icons';
-import { useState } from 'react';
+import {
+  Button,
+  Card,
+  Divider,
+  Space,
+  Switch,
+  Tag,
+  Typography,
+  message,
+  Popover,
+} from "antd";
+import {
+  LockOutlined,
+  SafetyOutlined,
+  QrcodeOutlined,
+} from "@ant-design/icons";
+import { useState } from "react";
 
 const { Title, Text } = Typography;
 
@@ -13,35 +27,35 @@ interface SecuritySectionProps {
 export const SecuritySection = ({
   twoFactorEnabled,
   onToggle2FA,
-  onRegenerateBackupCodes
+  onRegenerateBackupCodes,
 }: SecuritySectionProps) => {
-  const [loading, setLoading] = useState<'2fa' | 'backup-codes' | null>(null);
+  const [loading, setLoading] = useState<"2fa" | "backup-codes" | null>(null);
 
   const handleToggle2FA = async (checked: boolean) => {
-    setLoading('2fa');
+    setLoading("2fa");
     try {
       await onToggle2FA(checked);
       message.success(
         checked
-          ? 'Two-factor authentication enabled'
-          : 'Two-factor authentication disabled'
+          ? "Two-factor authentication enabled"
+          : "Two-factor authentication disabled",
       );
     } catch {
-      message.error('Failed to update two-factor authentication');
+      message.error("Failed to update two-factor authentication");
     } finally {
-      setLoading('2fa');
+      setLoading("2fa");
     }
   };
 
   const handleRegenerateBackupCodes = async () => {
-    setLoading('backup-codes');
+    setLoading("backup-codes");
     try {
       await onRegenerateBackupCodes();
-      message.success('Backup codes regenerated');
+      message.success("Backup codes regenerated");
     } catch {
-      message.error('Failed to regenerate backup codes');
+      message.error("Failed to regenerate backup codes");
     } finally {
-      setLoading('backup-codes');
+      setLoading("backup-codes");
     }
   };
 
@@ -64,15 +78,16 @@ export const SecuritySection = ({
         <Switch
           checked={twoFactorEnabled}
           onChange={handleToggle2FA}
-          loading={loading === '2fa'}
+          loading={loading === "2fa"}
         />
       </div>
 
       {twoFactorEnabled && (
         <>
           <Text type="secondary" className="block mb-4">
-            Two-factor authentication adds an extra layer of security to your account.
-            You'll need to enter a code from your authenticator app when logging in.
+            Two-factor authentication adds an extra layer of security to your
+            account. You'll need to enter a code from your authenticator app
+            when logging in.
           </Text>
 
           <Space>
@@ -88,7 +103,7 @@ export const SecuritySection = ({
                   <Button
                     danger
                     onClick={handleRegenerateBackupCodes}
-                    loading={loading === 'backup-codes'}
+                    loading={loading === "backup-codes"}
                   >
                     Confirm Regenerate
                   </Button>
@@ -97,7 +112,7 @@ export const SecuritySection = ({
             >
               <Button
                 icon={<LockOutlined />}
-                loading={loading === 'backup-codes'}
+                loading={loading === "backup-codes"}
               >
                 Regenerate Backup Codes
               </Button>

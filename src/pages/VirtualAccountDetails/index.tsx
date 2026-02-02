@@ -34,19 +34,27 @@ import {
   ClockCircleOutlined,
   ExportOutlined,
 } from "@ant-design/icons";
-import { useGetCompaniesQuery, useGetCustomersQuery, useGetTransactionsQuery, api } from "../../store/authApi";
+import {
+  useGetCompaniesQuery,
+  useGetCustomersQuery,
+  useGetTransactionsQuery,
+  api,
+} from "../../store/authApi";
 import type { Customer, Transaction } from "../../store/authApi";
 import { useDispatch } from "react-redux";
 import { exportToExcel } from "../../Utils/exportUtils";
 import type { ColumnsType } from "antd/es/table";
-import dayjs from 'dayjs';
+import dayjs from "dayjs";
 import { BiMoney } from "react-icons/bi";
 
 const { Option } = Select;
 const { RangePicker } = DatePicker;
 
 const VirtualAccountDetails = () => {
-  const { merchantId, accountId } = useParams<{ merchantId: string; accountId: string }>();
+  const { merchantId, accountId } = useParams<{
+    merchantId: string;
+    accountId: string;
+  }>();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -56,14 +64,18 @@ const VirtualAccountDetails = () => {
   const dispatch = useDispatch();
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs] | null>(null);
-  const [transactionType, setTransactionType] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
-  const [transactionDrawerVisible, setTransactionDrawerVisible] = useState(false);
+  const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs] | null>(
+    null,
+  );
+  const [transactionType, setTransactionType] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [selectedTransaction, setSelectedTransaction] =
+    useState<Transaction | null>(null);
+  const [transactionDrawerVisible, setTransactionDrawerVisible] =
+    useState(false);
 
   const [appliedFilters, setAppliedFilters] = useState({
-    search: '',
+    search: "",
     transaction_type: undefined as "Credit" | "Debit" | undefined,
     status: undefined as string | undefined,
     start_date: undefined as string | undefined,
@@ -77,41 +89,45 @@ const VirtualAccountDetails = () => {
   const merchantFromState = location.state?.merchant as any;
 
   // Fetch merchant details
-  const {
-    data: merchantResponse,
-    isLoading: isMerchantLoading
-  } = useGetCompaniesQuery({
-    parent_id: merchantId || '',
-    page: 1,
-    pageSize: 1
-  }, {
-    skip: !!merchantFromState || !merchantId,
-  });
+  const { data: merchantResponse, isLoading: isMerchantLoading } =
+    useGetCompaniesQuery(
+      {
+        parent_id: merchantId || "",
+        page: 1,
+        pageSize: 1,
+      },
+      {
+        skip: !!merchantFromState || !merchantId,
+      },
+    );
 
   // Fetch customer details if not from state
-  const {
-    data: customersResponse,
-    isLoading: isCustomerLoading
-  } = useGetCustomersQuery({
-    parent_company_id: merchantId,
-    page: 1,
-    pageSize: 100
-  }, {
-    skip: !!customerFromState || !merchantId || !accountId,
-  });
+  const { data: customersResponse, isLoading: isCustomerLoading } =
+    useGetCustomersQuery(
+      {
+        parent_company_id: merchantId,
+        page: 1,
+        pageSize: 100,
+      },
+      {
+        skip: !!customerFromState || !merchantId || !accountId,
+      },
+    );
 
   // Fetch transactions with filters
   const {
     data: transactionsResponse,
     isLoading: isTransactionsLoading,
-    refetch: refetchTransactions
+    refetch: refetchTransactions,
   } = useGetTransactionsQuery({
     page: currentPage,
     pageSize: pageSize,
     customer_id: accountId,
-    sortOrder: 'desc',
+    sortOrder: "desc",
     ...(appliedFilters.search && { search: appliedFilters.search }),
-    ...(appliedFilters.transaction_type && { transaction_type: appliedFilters.transaction_type }),
+    ...(appliedFilters.transaction_type && {
+      transaction_type: appliedFilters.transaction_type,
+    }),
     ...(appliedFilters.status && { status: appliedFilters.status }),
     ...(appliedFilters.start_date && { start_date: appliedFilters.start_date }),
     ...(appliedFilters.end_date && { end_date: appliedFilters.end_date }),
@@ -119,24 +135,39 @@ const VirtualAccountDetails = () => {
   });
 
   // Extract data
-  const customer = customerFromState ||
-    customersResponse?.data.data.find(c => c.id === accountId) ||
+  const customer =
+    customerFromState ||
+    customersResponse?.data.data.find((c) => c.id === accountId) ||
     null;
 
-  const merchant = merchantFromState || merchantResponse?.data.data?.[0] || null;
+  const merchant =
+    merchantFromState || merchantResponse?.data.data?.[0] || null;
   const transactions = transactionsResponse?.data.data || [];
   const totalTransactions = transactionsResponse?.data.total || 0;
 
-  const loading = isMerchantLoading || isCustomerLoading || isTransactionsLoading;
+  const loading =
+    isMerchantLoading || isCustomerLoading || isTransactionsLoading;
 
   const getAccountStatusTag = (status: string) => {
     switch (status?.toLowerCase()) {
       case "active":
-        return <Tag icon={<CheckCircleOutlined />} color="success">Active</Tag>;
+        return (
+          <Tag icon={<CheckCircleOutlined />} color="success">
+            Active
+          </Tag>
+        );
       case "inactive":
-        return <Tag icon={<ClockCircleOutlined />} color="warning">Inactive</Tag>;
+        return (
+          <Tag icon={<ClockCircleOutlined />} color="warning">
+            Inactive
+          </Tag>
+        );
       case "suspended":
-        return <Tag icon={<CloseCircleOutlined />} color="error">Suspended</Tag>;
+        return (
+          <Tag icon={<CloseCircleOutlined />} color="error">
+            Suspended
+          </Tag>
+        );
       default:
         return <Tag color="default">{status || "Unknown"}</Tag>;
     }
@@ -144,13 +175,17 @@ const VirtualAccountDetails = () => {
 
   const getTierTag = (tier: number) => {
     const tierColors = {
-      1: 'blue',
-      2: 'green',
-      3: 'purple',
-      4: 'orange',
-      5: 'red'
+      1: "blue",
+      2: "green",
+      3: "purple",
+      4: "orange",
+      5: "red",
     };
-    return <Tag color={tierColors[tier as keyof typeof tierColors] || 'default'}>Tier {tier}</Tag>;
+    return (
+      <Tag color={tierColors[tier as keyof typeof tierColors] || "default"}>
+        Tier {tier}
+      </Tag>
+    );
   };
 
   const getTransactionStatusTag = (status: string) => {
@@ -191,14 +226,20 @@ const VirtualAccountDetails = () => {
           page: 1,
           pageSize: totalTransactions || 100,
           customer_id: accountId,
-          sortOrder: 'desc',
+          sortOrder: "desc",
           ...(appliedFilters.search && { search: appliedFilters.search }),
-          ...(appliedFilters.transaction_type && { transaction_type: appliedFilters.transaction_type }),
+          ...(appliedFilters.transaction_type && {
+            transaction_type: appliedFilters.transaction_type,
+          }),
           ...(appliedFilters.status && { status: appliedFilters.status }),
-          ...(appliedFilters.start_date && { start_date: appliedFilters.start_date }),
+          ...(appliedFilters.start_date && {
+            start_date: appliedFilters.start_date,
+          }),
           ...(appliedFilters.end_date && { end_date: appliedFilters.end_date }),
-          ...(appliedFilters.session_id && { session_id: appliedFilters.session_id }),
-        })
+          ...(appliedFilters.session_id && {
+            session_id: appliedFilters.session_id,
+          }),
+        }),
       ).unwrap();
 
       return result?.data?.data || [];
@@ -220,15 +261,15 @@ const VirtualAccountDetails = () => {
 
     const filename = `account_transactions_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
 
-    const excelData = data.map(item => ({
-      "Date": dayjs(item.date_created_time).format("MMM DD, YYYY hh:mm A"),
-      "Description": item.narration,
+    const excelData = data.map((item) => ({
+      Date: dayjs(item.date_created_time).format("MMM DD, YYYY hh:mm A"),
+      Description: item.narration,
       "Transaction ID": item.transaction_id,
-      "Type": item.transaction_type,
-      "Amount": `₦${item.amount.toLocaleString()}`,
-      "Status": item.status,
-      "Sender": item.originator_account_name,
-      "Receiver": item.beneficiary_account_name
+      Type: item.transaction_type,
+      Amount: `₦${item.amount.toLocaleString()}`,
+      Status: item.status,
+      Sender: item.originator_account_name,
+      Receiver: item.beneficiary_account_name,
     }));
     exportToExcel(excelData, filename);
     message.success("Export successful");
@@ -242,23 +283,23 @@ const VirtualAccountDetails = () => {
       filters.search = searchText;
     }
 
-    if (transactionType !== 'all') {
+    if (transactionType !== "all") {
       filters.transaction_type = transactionType as "Credit" | "Debit";
     }
 
-    if (statusFilter !== 'all') {
+    if (statusFilter !== "all") {
       // Map UI status to API status
       const statusMap: Record<string, string> = {
-        'completed': 'walletTreated',
-        'pending': 'pending',
-        'failed': 'failed'
+        completed: "walletTreated",
+        pending: "pending",
+        failed: "failed",
       };
       filters.status = statusMap[statusFilter] || statusFilter;
     }
 
     if (dateRange && dateRange[0] && dateRange[1]) {
-      filters.start_date = dateRange[0].format('YYYY-MM-DD');
-      filters.end_date = dateRange[1].format('YYYY-MM-DD');
+      filters.start_date = dateRange[0].format("YYYY-MM-DD");
+      filters.end_date = dateRange[1].format("YYYY-MM-DD");
     }
 
     if (sessionId) {
@@ -273,11 +314,11 @@ const VirtualAccountDetails = () => {
   const resetFilters = () => {
     setSearchText("");
     setDateRange(null);
-    setTransactionType('all');
-    setStatusFilter('all');
-    setSessionId('');
+    setTransactionType("all");
+    setStatusFilter("all");
+    setSessionId("");
     setAppliedFilters({
-      search: '',
+      search: "",
       transaction_type: undefined,
       status: undefined,
       start_date: undefined,
@@ -309,11 +350,16 @@ const VirtualAccountDetails = () => {
       width: 140,
       render: (date) => (
         <div>
-          <div className="font-medium">{dayjs(date).format("MMM DD, YYYY")}</div>
-          <div className="text-xs text-gray-500">{dayjs(date).format("hh:mm A")}</div>
+          <div className="font-medium">
+            {dayjs(date).format("MMM DD, YYYY")}
+          </div>
+          <div className="text-xs text-gray-500">
+            {dayjs(date).format("hh:mm A")}
+          </div>
         </div>
       ),
-      sorter: (a, b) => dayjs(a.date_created_time).unix() - dayjs(b.date_created_time).unix(),
+      sorter: (a, b) =>
+        dayjs(a.date_created_time).unix() - dayjs(b.date_created_time).unix(),
     },
     {
       title: "Description",
@@ -364,7 +410,10 @@ const VirtualAccountDetails = () => {
       key: "transaction_type",
       width: 100,
       render: (type) => (
-        <Tag color={type === "Credit" ? "green" : "red"} className="font-medium">
+        <Tag
+          color={type === "Credit" ? "green" : "red"}
+          className="font-medium"
+        >
           {type}
         </Tag>
       ),
@@ -375,8 +424,11 @@ const VirtualAccountDetails = () => {
       key: "amount",
       width: 120,
       render: (amount, record) => (
-        <div className={`font-bold ${record.transaction_type === "Credit" ? "text-green-600" : "text-red-600"}`}>
-          {record.transaction_type === "Credit" ? "+" : "-"}₦{amount.toLocaleString()}
+        <div
+          className={`font-bold ${record.transaction_type === "Credit" ? "text-green-600" : "text-red-600"}`}
+        >
+          {record.transaction_type === "Credit" ? "+" : "-"}₦
+          {amount.toLocaleString()}
         </div>
       ),
       sorter: (a, b) => a.amount - b.amount,
@@ -395,10 +447,12 @@ const VirtualAccountDetails = () => {
       render: (_, record) => (
         <div>
           <div className="text-xs text-gray-500">
-            <span className="font-medium">From:</span> {record.originator_account_name || "N/A"}
+            <span className="font-medium">From:</span>{" "}
+            {record.originator_account_name || "N/A"}
           </div>
           <div className="text-xs text-gray-500">
-            <span className="font-medium">To:</span> {record.beneficiary_account_name || "N/A"}
+            <span className="font-medium">To:</span>{" "}
+            {record.beneficiary_account_name || "N/A"}
           </div>
         </div>
       ),
@@ -410,10 +464,12 @@ const VirtualAccountDetails = () => {
       render: (_, record) => (
         <div>
           <div className="text-xs">
-            <span className="font-medium">From:</span> {record.originator_account_number || "N/A"}
+            <span className="font-medium">From:</span>{" "}
+            {record.originator_account_number || "N/A"}
           </div>
           <div className="text-xs">
-            <span className="font-medium">To:</span> {record.beneficiary_account_number || "N/A"}
+            <span className="font-medium">To:</span>{" "}
+            {record.beneficiary_account_number || "N/A"}
           </div>
         </div>
       ),
@@ -512,7 +568,7 @@ const VirtualAccountDetails = () => {
                 title="Total Transactions"
                 value={totalTransactions}
                 prefix={<BiMoney />}
-                valueStyle={{ color: '#065c28', fontSize: '24px' }}
+                valueStyle={{ color: "#065c28", fontSize: "24px" }}
               />
             </Card>
           </Col>
@@ -523,14 +579,21 @@ const VirtualAccountDetails = () => {
           <div className="flex justify-between items-start mb-4">
             <div>
               <h3 className="text-lg font-semibold">Account Information</h3>
-              <p className="text-gray-500">Complete details of this virtual account</p>
+              <p className="text-gray-500">
+                Complete details of this virtual account
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <Tooltip title="Copy all account details">
                 <Button
                   icon={<CopyOutlined />}
                   size="small"
-                  onClick={() => handleCopyToClipboard(JSON.stringify(customer), "Account details")}
+                  onClick={() =>
+                    handleCopyToClipboard(
+                      JSON.stringify(customer),
+                      "Account details",
+                    )
+                  }
                 >
                   Copy Details
                 </Button>
@@ -541,13 +604,20 @@ const VirtualAccountDetails = () => {
           <Descriptions column={{ xs: 1, sm: 2, md: 3 }} bordered size="small">
             <Descriptions.Item label="Account Number">
               <div className="flex items-center gap-2">
-                <span className="font-mono font-bold">{customer.account_number}</span>
+                <span className="font-mono font-bold">
+                  {customer.account_number}
+                </span>
                 <Tooltip title="Copy account number">
                   <Button
                     type="text"
                     icon={<CopyOutlined />}
                     size="small"
-                    onClick={() => handleCopyToClipboard(customer.account_number, "Account number")}
+                    onClick={() =>
+                      handleCopyToClipboard(
+                        customer.account_number,
+                        "Account number",
+                      )
+                    }
                   />
                 </Tooltip>
               </div>
@@ -590,8 +660,8 @@ const VirtualAccountDetails = () => {
               {customer.business_Name || "N/A"}
             </Descriptions.Item>
             <Descriptions.Item label="Agent">
-              <Tag color={customer.isAgent ? 'green' : 'default'}>
-                {customer.isAgent ? 'Yes' : 'No'}
+              <Tag color={customer.isAgent ? "green" : "default"}>
+                {customer.isAgent ? "Yes" : "No"}
               </Tag>
             </Descriptions.Item>
             <Descriptions.Item label="Account Name">
@@ -610,42 +680,76 @@ const VirtualAccountDetails = () => {
                 <div className="mt-2 flex flex-wrap gap-2">
                   <span className="text-sm text-gray-500">Active filters:</span>
                   {appliedFilters.search && (
-                    <Tag color="#065c28" closable onClose={() => {
-                      setSearchText('');
-                      setAppliedFilters(prev => ({ ...prev, search: '' }));
-                    }}>
+                    <Tag
+                      color="#065c28"
+                      closable
+                      onClose={() => {
+                        setSearchText("");
+                        setAppliedFilters((prev) => ({ ...prev, search: "" }));
+                      }}
+                    >
                       Search: {appliedFilters.search}
                     </Tag>
                   )}
                   {appliedFilters.transaction_type && (
-                    <Tag color="green" closable onClose={() => {
-                      setTransactionType('all');
-                      setAppliedFilters(prev => ({ ...prev, transaction_type: undefined }));
-                    }}>
+                    <Tag
+                      color="green"
+                      closable
+                      onClose={() => {
+                        setTransactionType("all");
+                        setAppliedFilters((prev) => ({
+                          ...prev,
+                          transaction_type: undefined,
+                        }));
+                      }}
+                    >
                       Type: {appliedFilters.transaction_type}
                     </Tag>
                   )}
                   {appliedFilters.status && (
-                    <Tag color="orange" closable onClose={() => {
-                      setStatusFilter('all');
-                      setAppliedFilters(prev => ({ ...prev, status: undefined }));
-                    }}>
+                    <Tag
+                      color="orange"
+                      closable
+                      onClose={() => {
+                        setStatusFilter("all");
+                        setAppliedFilters((prev) => ({
+                          ...prev,
+                          status: undefined,
+                        }));
+                      }}
+                    >
                       Status: {appliedFilters.status}
                     </Tag>
                   )}
                   {appliedFilters.start_date && appliedFilters.end_date && (
-                    <Tag color="purple" closable onClose={() => {
-                      setDateRange(null);
-                      setAppliedFilters(prev => ({ ...prev, start_date: undefined, end_date: undefined }));
-                    }}>
-                      Date: {appliedFilters.start_date} to {appliedFilters.end_date}
+                    <Tag
+                      color="purple"
+                      closable
+                      onClose={() => {
+                        setDateRange(null);
+                        setAppliedFilters((prev) => ({
+                          ...prev,
+                          start_date: undefined,
+                          end_date: undefined,
+                        }));
+                      }}
+                    >
+                      Date: {appliedFilters.start_date} to{" "}
+                      {appliedFilters.end_date}
                     </Tag>
                   )}
                   {appliedFilters.session_id && (
-                    <Tag color="cyan" closable onClose={() => {
-                      setSessionId('');
-                      setAppliedFilters(prev => ({ ...prev, session_id: undefined }));
-                    }}>
+                    <Tag
+                      color="cyan"
+                      closable
+                      onClose={() => {
+                        setSessionId("");
+                        setAppliedFilters((prev) => ({
+                          ...prev,
+                          session_id: undefined,
+                        }));
+                      }}
+                    >
                       Session ID: {appliedFilters.session_id}
                     </Tag>
                   )}
@@ -692,7 +796,9 @@ const VirtualAccountDetails = () => {
               <RangePicker
                 value={dateRange}
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                onCalendarChange={(dates: any) => { setDateRange(dates as [dayjs.Dayjs, dayjs.Dayjs]) }}
+                onCalendarChange={(dates: any) => {
+                  setDateRange(dates as [dayjs.Dayjs, dayjs.Dayjs]);
+                }}
                 format="YYYY-MM-DD"
               />
               <Button
@@ -727,7 +833,8 @@ const VirtualAccountDetails = () => {
           ) : (
             <>
               <div className="mb-4 text-sm text-gray-500">
-                Showing {transactions.length} of {totalTransactions} transactions
+                Showing {transactions.length} of {totalTransactions}{" "}
+                transactions
                 {hasActiveFilters && " (filtered)"}
               </div>
               <Table
@@ -763,14 +870,19 @@ const VirtualAccountDetails = () => {
           <Space>
             <Button
               icon={<CopyOutlined />}
-              onClick={() => handleCopyToClipboard(
-                JSON.stringify(selectedTransaction, null, 2),
-                "Transaction details"
-              )}
+              onClick={() =>
+                handleCopyToClipboard(
+                  JSON.stringify(selectedTransaction, null, 2),
+                  "Transaction details",
+                )
+              }
             >
               Copy Details
             </Button>
-            <Button type="primary" onClick={() => setTransactionDrawerVisible(false)}>
+            <Button
+              type="primary"
+              onClick={() => setTransactionDrawerVisible(false)}
+            >
               Close
             </Button>
           </Space>
@@ -780,13 +892,18 @@ const VirtualAccountDetails = () => {
           <div className="space-y-6">
             {/* Transaction Header */}
             <div className="text-center">
-              <div className={`text-3xl font-bold ${selectedTransaction.transaction_type === "Credit" ? "text-green-600" : "text-red-600"}`}>
-                {selectedTransaction.transaction_type === "Credit" ? "+" : "-"}₦{selectedTransaction.amount.toLocaleString()}
+              <div
+                className={`text-3xl font-bold ${selectedTransaction.transaction_type === "Credit" ? "text-green-600" : "text-red-600"}`}
+              >
+                {selectedTransaction.transaction_type === "Credit" ? "+" : "-"}₦
+                {selectedTransaction.amount.toLocaleString()}
               </div>
               <div className="mt-2">
                 {getTransactionStatusTag(selectedTransaction.status)}
               </div>
-              <p className="text-gray-500 mt-2">{selectedTransaction.narration}</p>
+              <p className="text-gray-500 mt-2">
+                {selectedTransaction.narration}
+              </p>
             </div>
 
             <Divider />
@@ -795,40 +912,58 @@ const VirtualAccountDetails = () => {
             <Descriptions column={1} bordered size="small">
               <Descriptions.Item label="Transaction ID">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono">{selectedTransaction.transaction_id}</span>
+                  <span className="font-mono">
+                    {selectedTransaction.transaction_id}
+                  </span>
                   <Button
                     type="text"
                     icon={<CopyOutlined />}
                     size="small"
-                    onClick={() => handleCopyToClipboard(
-                      selectedTransaction.transaction_id,
-                      "Transaction ID"
-                    )}
+                    onClick={() =>
+                      handleCopyToClipboard(
+                        selectedTransaction.transaction_id,
+                        "Transaction ID",
+                      )
+                    }
                   />
                 </div>
               </Descriptions.Item>
               <Descriptions.Item label="Session ID">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono">{selectedTransaction.sessionId}</span>
+                  <span className="font-mono">
+                    {selectedTransaction.sessionId}
+                  </span>
                   <Button
                     type="text"
                     icon={<CopyOutlined />}
                     size="small"
-                    onClick={() => handleCopyToClipboard(
-                      selectedTransaction.sessionId,
-                      "Session ID"
-                    )}
+                    onClick={() =>
+                      handleCopyToClipboard(
+                        selectedTransaction.sessionId,
+                        "Session ID",
+                      )
+                    }
                   />
                 </div>
               </Descriptions.Item>
               <Descriptions.Item label="Date & Time">
                 <div className="flex items-center gap-2">
                   <CalendarOutlined />
-                  <span>{dayjs(selectedTransaction.date_created_time).format("MMMM DD, YYYY hh:mm A")}</span>
+                  <span>
+                    {dayjs(selectedTransaction.date_created_time).format(
+                      "MMMM DD, YYYY hh:mm A",
+                    )}
+                  </span>
                 </div>
               </Descriptions.Item>
               <Descriptions.Item label="Transaction Type">
-                <Tag color={selectedTransaction.transaction_type === "Credit" ? "green" : "red"}>
+                <Tag
+                  color={
+                    selectedTransaction.transaction_type === "Credit"
+                      ? "green"
+                      : "red"
+                  }
+                >
                   {selectedTransaction.transaction_type}
                 </Tag>
               </Descriptions.Item>
@@ -847,18 +982,24 @@ const VirtualAccountDetails = () => {
                 <Descriptions.Item label="Account Number">
                   {selectedTransaction.originator_account_number ? (
                     <div className="flex items-center justify-between">
-                      <span className="font-mono">{selectedTransaction.originator_account_number}</span>
+                      <span className="font-mono">
+                        {selectedTransaction.originator_account_number}
+                      </span>
                       <Button
                         type="text"
                         icon={<CopyOutlined />}
                         size="small"
-                        onClick={() => handleCopyToClipboard(
-                          selectedTransaction.originator_account_number,
-                          "Sender account number"
-                        )}
+                        onClick={() =>
+                          handleCopyToClipboard(
+                            selectedTransaction.originator_account_number,
+                            "Sender account number",
+                          )
+                        }
                       />
                     </div>
-                  ) : "N/A"}
+                  ) : (
+                    "N/A"
+                  )}
                 </Descriptions.Item>
                 <Descriptions.Item label="Bank">
                   {selectedTransaction.originator_bank || "N/A"}
@@ -879,18 +1020,24 @@ const VirtualAccountDetails = () => {
                 <Descriptions.Item label="Account Number">
                   {selectedTransaction.beneficiary_account_number ? (
                     <div className="flex items-center justify-between">
-                      <span className="font-mono">{selectedTransaction.beneficiary_account_number}</span>
+                      <span className="font-mono">
+                        {selectedTransaction.beneficiary_account_number}
+                      </span>
                       <Button
                         type="text"
                         icon={<CopyOutlined />}
                         size="small"
-                        onClick={() => handleCopyToClipboard(
-                          selectedTransaction.beneficiary_account_number,
-                          "Receiver account number"
-                        )}
+                        onClick={() =>
+                          handleCopyToClipboard(
+                            selectedTransaction.beneficiary_account_number,
+                            "Receiver account number",
+                          )
+                        }
                       />
                     </div>
-                  ) : "N/A"}
+                  ) : (
+                    "N/A"
+                  )}
                 </Descriptions.Item>
                 <Descriptions.Item label="Bank">
                   {selectedTransaction.beneficiary_bank || "N/A"}
@@ -925,7 +1072,6 @@ const VirtualAccountDetails = () => {
           </div>
         )}
       </Drawer>
-
     </div>
   );
 };

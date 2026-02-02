@@ -1,5 +1,11 @@
 import React, { useState, useRef, useEffect } from "react";
-import { FiBell, FiSettings, FiUser, FiCheck, FiChevronDown } from "react-icons/fi";
+import {
+  FiBell,
+  FiSettings,
+  FiUser,
+  FiCheck,
+  FiChevronDown,
+} from "react-icons/fi";
 import { MdMarkEmailRead } from "react-icons/md";
 
 interface Notification {
@@ -56,28 +62,30 @@ const NotificationButton: React.FC = () => {
     },
   ]);
   const [currentTab, setCurrentTab] = useState<"all" | "unread">("all");
-  const [expandedNotifications, setExpandedNotifications] = useState<Set<number>>(new Set());
+  const [expandedNotifications, setExpandedNotifications] = useState<
+    Set<number>
+  >(new Set());
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const hasUnread = notifications.some((n) => !n.read && !n.archived);
   const unreadCount = notifications.filter(
-    (n) => !n.read && !n.archived
+    (n) => !n.read && !n.archived,
   ).length;
 
   const filteredNotifications = notifications.filter(
-    (n) => !n.archived && (currentTab === "all" || !n.read)
+    (n) => !n.archived && (currentTab === "all" || !n.read),
   );
 
   const markAsRead = (id: number) => {
     setNotifications(
       notifications.map((notif) =>
-        notif.id === id ? { ...notif, read: true } : notif
-      )
+        notif.id === id ? { ...notif, read: true } : notif,
+      ),
     );
     // Close the actions panel when marking as read
-    setExpandedNotifications(prev => {
+    setExpandedNotifications((prev) => {
       const newSet = new Set(prev);
       newSet.delete(id);
       return newSet;
@@ -87,11 +95,11 @@ const NotificationButton: React.FC = () => {
   const archive = (id: number) => {
     setNotifications(
       notifications.map((notif) =>
-        notif.id === id ? { ...notif, archived: true } : notif
-      )
+        notif.id === id ? { ...notif, archived: true } : notif,
+      ),
     );
     // Close the actions panel when archiving
-    setExpandedNotifications(prev => {
+    setExpandedNotifications((prev) => {
       const newSet = new Set(prev);
       newSet.delete(id);
       return newSet;
@@ -101,13 +109,13 @@ const NotificationButton: React.FC = () => {
   const markAllAsRead = () => {
     setNotifications(
       notifications.map((notif) =>
-        !notif.archived ? { ...notif, read: true } : notif
-      )
+        !notif.archived ? { ...notif, read: true } : notif,
+      ),
     );
   };
 
   const toggleNotificationActions = (id: number) => {
-    setExpandedNotifications(prev => {
+    setExpandedNotifications((prev) => {
       const newSet = new Set(prev);
       if (newSet.has(id)) {
         newSet.delete(id);
@@ -191,11 +199,13 @@ const NotificationButton: React.FC = () => {
                     }`}
                   >
                     Unread{" "}
-                    <span className={`rounded-sm text-xs px-1 ml-1 ${
-                      currentTab === "unread"
-                        ? "bg-red-600 text-white"
-                        : "bg-red-400 text-white"
-                    }`}>
+                    <span
+                      className={`rounded-sm text-xs px-1 ml-1 ${
+                        currentTab === "unread"
+                          ? "bg-red-600 text-white"
+                          : "bg-red-400 text-white"
+                      }`}
+                    >
                       {unreadCount}
                     </span>
                   </button>
@@ -217,12 +227,16 @@ const NotificationButton: React.FC = () => {
                     <div className="flex items-start space-x-3 relative">
                       {/* Profile Avatar */}
                       <div className="flex-shrink-0 mt-1">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                          !notif.read ? 'bg-green-500' : 'bg-gray-300'
-                        }`}>
-                          <FiUser className={`h-4 w-4 ${
-                            !notif.read ? 'text-white' : 'text-gray-500'
-                          }`} />
+                        <div
+                          className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                            !notif.read ? "bg-green-500" : "bg-gray-300"
+                          }`}
+                        >
+                          <FiUser
+                            className={`h-4 w-4 ${
+                              !notif.read ? "text-white" : "text-gray-500"
+                            }`}
+                          />
                         </div>
                       </div>
 
@@ -230,23 +244,25 @@ const NotificationButton: React.FC = () => {
                       <div className="flex-1 min-w-0">
                         <div className="flex justify-between items-start">
                           {/* Title */}
-                          <h3 className={`text-sm font-medium truncate ${
-                            !notif.read ? "text-gray-900" : "text-gray-700"
-                          }`}>
+                          <h3
+                            className={`text-sm font-medium truncate ${
+                              !notif.read ? "text-gray-900" : "text-gray-700"
+                            }`}
+                          >
                             {notif.title}
                           </h3>
-                          
+
                           {/* Time */}
                           <span className="text-xs text-gray-400 ml-2 flex-shrink-0">
                             {notif.time}
                           </span>
                         </div>
-                        
+
                         {/* Description */}
                         <p className="text-xs text-gray-500 leading-tight mt-1">
                           {notif.description}
                         </p>
-                        
+
                         {/* Unread indicator */}
                         {!notif.read && (
                           <div className="mt-2 flex items-center">
@@ -258,9 +274,13 @@ const NotificationButton: React.FC = () => {
 
                       {/* Expand/Collapse Indicator */}
                       <div className="flex-shrink-0 ml-2 mt-1">
-                        <FiChevronDown className={`h-4 w-4 text-gray-700 transition-transform duration-200 ${
-                          expandedNotifications.has(notif.id) ? 'rotate-180' : ''
-                        }`} />
+                        <FiChevronDown
+                          className={`h-4 w-4 text-gray-700 transition-transform duration-200 ${
+                            expandedNotifications.has(notif.id)
+                              ? "rotate-180"
+                              : ""
+                          }`}
+                        />
                       </div>
                     </div>
 
@@ -287,8 +307,18 @@ const NotificationButton: React.FC = () => {
                             }}
                             className="bg-gray-100 text-gray-700 px-3 py-1.5 rounded-md text-sm hover:bg-gray-200 transition-colors flex items-center gap-1 border border-gray-200 shadow-sm"
                           >
-                            <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            <svg
+                              className="h-3 w-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                              />
                             </svg>
                             Archive
                           </button>

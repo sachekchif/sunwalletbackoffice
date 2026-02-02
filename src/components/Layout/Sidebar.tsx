@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import React, { useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import logo from "../../assets/images/sun.png";
-import { getSidebarItems, type SidebarItem, type SidebarSection } from '../../router/Router';
+import {
+  getSidebarItems,
+  type SidebarItem,
+  type SidebarSection,
+} from "../../router/Router";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -14,31 +18,31 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const location = useLocation();
   const sidebarSections: SidebarSection[] = getSidebarItems();
 
-
-
   // Check if current path is under merchants route (for active state)
   const isMerchantsActive = () => {
-    return location.pathname.startsWith('/merchants/');
+    return location.pathname.startsWith("/merchants/");
   };
 
   return (
     <aside
       className={`fixed border-r border-gray-200 inset-y-0 left-0 z-30 bg-white px-4 py-3 transform ${
-        isOpen ? 'translate-x-0 m-1 rounded-md' : '-translate-x-full'
+        isOpen ? "translate-x-0 m-1 rounded-md" : "-translate-x-full"
       } ${
-        isCollapsed ? 'w-24' : 'w-62'
+        isCollapsed ? "w-24" : "w-62"
       } lg:translate-x-0 lg:static lg:inset-0 transition-all duration-300 ease-in-out flex flex-col`}
     >
       {/* Header */}
-      <div className={`flex items-center mb-6 ${isCollapsed ? 'justify-center' : ''}`}>
-        <img 
-          src={logo} 
-          alt="Merchant Wallet Logo" 
-          className="h-6 w-6 rounded-full bg-white transition-all duration-300" 
+      <div
+        className={`flex items-center mb-6 ${isCollapsed ? "justify-center" : ""}`}
+      >
+        <img
+          src={logo}
+          alt="Merchant Wallet Logo"
+          className="h-6 w-6 rounded-full bg-white transition-all duration-300"
         />
         {!isCollapsed && (
           <span className="text-md text-gray-800 font-bold whitespace-nowrap ml-4">
-           SunWallet Back Office
+            SunWallet Back Office
           </span>
         )}
       </div>
@@ -60,21 +64,21 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                     to={item.path}
                     className={({ isActive }) => {
                       // Special handling for dashboard route (which should also be active for merchant details)
-                      const isDashboardRoute = item.path === '/';
-                      const shouldBeActive = isDashboardRoute 
-                        ? (isActive || isMerchantsActive())
+                      const isDashboardRoute = item.path === "/";
+                      const shouldBeActive = isDashboardRoute
+                        ? isActive || isMerchantsActive()
                         : isActive;
-                      
+
                       return `flex items-center transition-colors duration-200 ${
-                        shouldBeActive 
-                          ? 'bg-green-800 text-white' 
-                          : isCollapsed 
-                            ? 'bg-white text-black' 
-                            : 'text-black hover:bg-gray-100'
+                        shouldBeActive
+                          ? "bg-green-800 text-white"
+                          : isCollapsed
+                            ? "bg-white text-black"
+                            : "text-black hover:bg-gray-100"
                       } ${
-                        isCollapsed 
-                          ? 'justify-center rounded-full w-10 h-10 mx-auto' 
-                          : 'p-2 rounded-md'
+                        isCollapsed
+                          ? "justify-center rounded-full w-10 h-10 mx-auto"
+                          : "p-2 rounded-md"
                       }`;
                     }}
                     aria-label={item.name}
@@ -82,20 +86,24 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                   >
                     {({ isActive }) => {
                       // Special handling for dashboard route
-                      const isDashboardRoute = item.path === '/';
-                      const shouldBeActive = isDashboardRoute 
-                        ? (isActive || isMerchantsActive())
+                      const isDashboardRoute = item.path === "/";
+                      const shouldBeActive = isDashboardRoute
+                        ? isActive || isMerchantsActive()
                         : isActive;
-                      
+
                       return (
                         <>
-                          <div className={`flex items-center justify-center ${
-                            isCollapsed ? 'text-sm' : ''
-                          }`}>
+                          <div
+                            className={`flex items-center justify-center ${
+                              isCollapsed ? "text-sm" : ""
+                            }`}
+                          >
                             {shouldBeActive ? item.activeIcon : item.icon}
                           </div>
                           {!isCollapsed && (
-                            <span className="ml-3 whitespace-nowrap text-[13px] font-medium">{item.name}</span>
+                            <span className="ml-3 whitespace-nowrap text-[13px] font-medium">
+                              {item.name}
+                            </span>
                           )}
                         </>
                       );

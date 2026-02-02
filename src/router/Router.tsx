@@ -1,11 +1,11 @@
-import { createBrowserRouter } from 'react-router-dom';
-import { lazy, Suspense } from 'react';
-import Loader from '../components/Loader';
-import AppLayout from '../components/AppLayout';
-import { RiDashboardHorizontalFill } from 'react-icons/ri';
-import { FaPaperPlane, FaRegPaperPlane } from 'react-icons/fa6';
-import ProtectedRoutes from '../Utils/ProtectedRoutes';
-import { MdAccountBalance, MdOutlineAccountBalance } from 'react-icons/md';
+import { createBrowserRouter } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import Loader from "../components/Loader";
+import AppLayout from "../components/AppLayout";
+import { RiDashboardHorizontalFill } from "react-icons/ri";
+import { FaPaperPlane, FaRegPaperPlane } from "react-icons/fa6";
+import ProtectedRoutes from "../Utils/ProtectedRoutes";
+import { MdAccountBalance, MdOutlineAccountBalance } from "react-icons/md";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const preloadComponent = (factory: () => Promise<any>) => {
@@ -16,27 +16,33 @@ const preloadComponent = (factory: () => Promise<any>) => {
   };
 };
 
-const LoginPage = preloadComponent(() => import('../pages/Login'));
-const Dashboard = preloadComponent(() => import('../pages/Dashboard/newInterface'));
-const MerchantDetails = preloadComponent(() => import('../pages/MerchantDetails'));
-const VirtualAccountDetails = preloadComponent(() => import('../pages/VirtualAccountDetails'));
-const Transactions = preloadComponent(() => import('../pages/Transactions'));
-const Customers = preloadComponent(() => import('../pages/Customers'));
-const BillPayments = preloadComponent(() => import('../pages/BillPayments'));
-const NotFoundPage = preloadComponent(() => import('../pages/NotFoundPage'));
+const LoginPage = preloadComponent(() => import("../pages/Login"));
+const Dashboard = preloadComponent(
+  () => import("../pages/Dashboard/newInterface"),
+);
+const MerchantDetails = preloadComponent(
+  () => import("../pages/MerchantDetails"),
+);
+const VirtualAccountDetails = preloadComponent(
+  () => import("../pages/VirtualAccountDetails"),
+);
+const Transactions = preloadComponent(() => import("../pages/Transactions"));
+const Customers = preloadComponent(() => import("../pages/Customers"));
+const BillPayments = preloadComponent(() => import("../pages/BillPayments"));
+const NotFoundPage = preloadComponent(() => import("../pages/NotFoundPage"));
 
 export const routeConfig = [
   {
-    path: '/login',
+    path: "/login",
     element: (
       <Suspense fallback={<Loader />}>
         <LoginPage.LazyComponent />
       </Suspense>
     ),
-    hideFromSidebar: true
+    hideFromSidebar: true,
   },
   {
-    path: '/',
+    path: "/",
     element: (
       <ProtectedRoutes>
         <AppLayout />
@@ -51,14 +57,14 @@ export const routeConfig = [
           </Suspense>
         ),
         sidebar: {
-          name: 'Merchants',
+          name: "Merchants",
           icon: <RiDashboardHorizontalFill className="text-lg" />,
           activeIcon: <RiDashboardHorizontalFill className="text-lg" />,
-          section: 'main'
-        }
+          section: "main",
+        },
       },
       {
-        path: '/merchants/:id',
+        path: "/merchants/:id",
         element: (
           <Suspense fallback={<Loader />}>
             <MerchantDetails.LazyComponent />
@@ -67,7 +73,7 @@ export const routeConfig = [
         // No sidebar item for details page - it will inherit the parent's active state
       },
       {
-        path: '/merchants/:merchantId/accounts/:accountId',
+        path: "/merchants/:merchantId/accounts/:accountId",
         element: (
           <Suspense fallback={<Loader />}>
             <VirtualAccountDetails.LazyComponent />
@@ -76,46 +82,46 @@ export const routeConfig = [
         // No sidebar item for virtual account details page
       },
       {
-        path: '/customers',
+        path: "/customers",
         element: (
           <Suspense fallback={<Loader />}>
             <Customers.LazyComponent />
           </Suspense>
         ),
         sidebar: {
-          name: 'Virtual Accounts',
+          name: "Virtual Accounts",
           icon: <MdOutlineAccountBalance className="text-lg" />,
           activeIcon: <MdAccountBalance className="text-lg" />,
-          section: 'main'
-        }
+          section: "main",
+        },
       },
       {
-        path: '/transactions',
+        path: "/transactions",
         element: (
           <Suspense fallback={<Loader />}>
             <Transactions.LazyComponent />
           </Suspense>
         ),
         sidebar: {
-          name: 'Transactions',
+          name: "Transactions",
           icon: <FaRegPaperPlane className="text-lg" />,
           activeIcon: <FaPaperPlane className="text-lg" />,
-          section: 'main'
-        }
+          section: "main",
+        },
       },
       {
-        path: '/bill-payments',
+        path: "/bill-payments",
         element: (
           <Suspense fallback={<Loader />}>
             <BillPayments.LazyComponent />
           </Suspense>
         ),
         sidebar: {
-          name: 'Bill Payments',
+          name: "Bill Payments",
           icon: <FaRegPaperPlane className="text-lg" />, // Temporary, will change if needed
           activeIcon: <FaPaperPlane className="text-lg" />,
-          section: 'main'
-        }
+          section: "main",
+        },
       },
 
       // {
@@ -146,32 +152,35 @@ export const routeConfig = [
       //     section: 'main'
       //   }
       // }
-    ]
+    ],
   },
   {
-    path: '*',
+    path: "*",
     element: (
       <Suspense fallback={<Loader />}>
         <NotFoundPage.LazyComponent />
       </Suspense>
     ),
-    hideFromSidebar: true
-  }
+    hideFromSidebar: true,
+  },
 ];
 
-export const router = createBrowserRouter(routeConfig, { basename: "/sunwalletbackoffice/" });
+export const router = createBrowserRouter(routeConfig, {
+  basename: "/sunwalletbackoffice/",
+});
 
 export const ROUTES = {
-  LOGIN: '/login',
-  HOME: '/',
-  DASHBOARD: '/',
+  LOGIN: "/login",
+  HOME: "/",
+  DASHBOARD: "/",
   MERCHANT_DETAILS: (id: string) => `/merchants/${id}`,
-  VIRTUAL_ACCOUNT_DETAILS: (merchantId: string, accountId: string) => `/merchants/${merchantId}/accounts/${accountId}`,
-  TRANSACTIONS: '/transactions',
-  CUSTOMERS: '/customers', // New route constant
-  BILL_PAYMENTS: '/bill-payments',
-  LOGS: '/logs',
-  SETTINGS: '/settings',
+  VIRTUAL_ACCOUNT_DETAILS: (merchantId: string, accountId: string) =>
+    `/merchants/${merchantId}/accounts/${accountId}`,
+  TRANSACTIONS: "/transactions",
+  CUSTOMERS: "/customers", // New route constant
+  BILL_PAYMENTS: "/bill-payments",
+  LOGS: "/logs",
+  SETTINGS: "/settings",
 };
 
 export interface SidebarItem {
@@ -190,15 +199,18 @@ export interface SidebarSection {
 export const getSidebarItems = (): SidebarSection[] => {
   const sections: { [key: string]: SidebarItem[] } = {};
 
-  routeConfig.forEach(route => {
+  routeConfig.forEach((route) => {
     if (route.children) {
-      route.children.forEach(childRoute => {
-        if (childRoute.sidebar && !('hideFromSidebar' in childRoute && childRoute.hideFromSidebar)) {
+      route.children.forEach((childRoute) => {
+        if (
+          childRoute.sidebar &&
+          !("hideFromSidebar" in childRoute && childRoute.hideFromSidebar)
+        ) {
           const { section } = childRoute.sidebar;
           sections[section] = sections[section] || [];
           sections[section].push({
             ...childRoute.sidebar,
-            path: childRoute.path || '/' // For index route
+            path: childRoute.path || "/", // For index route
           });
         }
       });
@@ -207,6 +219,6 @@ export const getSidebarItems = (): SidebarSection[] => {
 
   return Object.entries(sections).map(([section, items]) => ({
     section,
-    items
+    items,
   }));
 };

@@ -1,11 +1,19 @@
-import { Button, Card, Descriptions, Divider, Space, Tag, Typography } from 'antd';
-import { CreditCardOutlined, DollarOutlined } from '@ant-design/icons';
+import {
+  Button,
+  Card,
+  Descriptions,
+  Divider,
+  Space,
+  Tag,
+  Typography,
+} from "antd";
+import { CreditCardOutlined, DollarOutlined } from "@ant-design/icons";
 
 const { Title, Text } = Typography;
 
 interface BillingInfo {
-  plan: 'free' | 'pro';
-  status: 'active' | 'past_due' | 'canceled';
+  plan: "free" | "pro";
+  status: "active" | "past_due" | "canceled";
   nextBillingDate?: string;
   paymentMethod: string;
 }
@@ -17,26 +25,33 @@ interface BillingSectionProps {
   onViewInvoices: () => void;
 }
 
-export const BillingSection = ({ 
-  billingInfo, 
-  onUpgrade, 
-  onUpdatePayment, 
-  onViewInvoices 
+export const BillingSection = ({
+  billingInfo,
+  onUpgrade,
+  onUpdatePayment,
+  onViewInvoices,
 }: BillingSectionProps) => {
   const getPlanTag = () => {
     switch (billingInfo.plan) {
-      case 'free': return <Tag color="blue">Free</Tag>;
-      case 'pro': return <Tag color="green">Pro</Tag>;
-      default: return <Tag>Unknown</Tag>;
+      case "free":
+        return <Tag color="blue">Free</Tag>;
+      case "pro":
+        return <Tag color="green">Pro</Tag>;
+      default:
+        return <Tag>Unknown</Tag>;
     }
   };
 
   const getStatusTag = () => {
     switch (billingInfo.status) {
-      case 'active': return <Tag color="green">Active</Tag>;
-      case 'past_due': return <Tag color="orange">Past Due</Tag>;
-      case 'canceled': return <Tag color="red">Canceled</Tag>;
-      default: return <Tag>Unknown</Tag>;
+      case "active":
+        return <Tag color="green">Active</Tag>;
+      case "past_due":
+        return <Tag color="orange">Past Due</Tag>;
+      case "canceled":
+        return <Tag color="red">Canceled</Tag>;
+      default:
+        return <Tag>Unknown</Tag>;
     }
   };
 
@@ -50,7 +65,7 @@ export const BillingSection = ({
         <Descriptions.Item label="Current Plan">
           <Space>
             {getPlanTag()}
-            {billingInfo.plan === 'free' && (
+            {billingInfo.plan === "free" && (
               <Button type="primary" size="small" onClick={onUpgrade}>
                 Upgrade to Pro
               </Button>
@@ -82,7 +97,7 @@ export const BillingSection = ({
         <Button icon={<DollarOutlined />} onClick={onViewInvoices}>
           View Invoices
         </Button>
-        {billingInfo.plan === 'pro' && (
+        {billingInfo.plan === "pro" && (
           <Button danger>Cancel Subscription</Button>
         )}
       </Space>
