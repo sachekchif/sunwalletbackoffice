@@ -483,8 +483,8 @@ const AllMerchantsPage = () => {
       {isError && !isLoading && (
         <Alert
           message="Error Loading Companies"
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           description={
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (error as any)?.data?.statusMessage ||
             "Unable to load companies data. Please try again."
           }

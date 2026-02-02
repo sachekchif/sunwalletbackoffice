@@ -18,8 +18,8 @@ export const exportToExcel = (data: any[], filename: string) => {
   XLSX.writeFile(workbook, `${filename}.xlsx`);
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const exportToPDF = (
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data: any[],
   filename: string,
   title: string,

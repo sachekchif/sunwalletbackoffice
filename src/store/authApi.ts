@@ -132,6 +132,15 @@ export interface Transaction {
   sessionId: string;
   parentId: string;
   activityType: string;
+  // Optional fields for UI details
+  originator_bank?: string;
+  originator_bank_name?: string;
+  beneficiary_bank?: string;
+  beneficiary_bank_name?: string;
+  reference?: string;
+  category?: string;
+  channel?: string;
+  payment_method?: string;
 }
 
 export interface TransactionsResponse {

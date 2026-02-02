@@ -994,15 +994,13 @@ const AllTransactions = () => {
                     <>
                       {/* CREDIT Transaction: Show Originator Bank, hide personal info */}
                       <div className="font-semibold text-sm">
-                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                        {(selectedTransaction as any)?.originator_bank_name ||
-                          (selectedTransaction as any)?.originator_bank ||
+                        {selectedTransaction?.originator_bank_name ||
+                          selectedTransaction?.originator_bank ||
                           "Unknown Bank"}
                       </div>
                       <div className="text-xs text-gray-400 mt-1">
-                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                        {(selectedTransaction as any)?.originator_bank_name ||
-                          (selectedTransaction as any)?.originator_bank ||
+                        {selectedTransaction?.originator_bank_name ||
+                          selectedTransaction?.originator_bank ||
                           "Unknown Bank"}
                       </div>
                     </>
@@ -1017,15 +1015,13 @@ const AllTransactions = () => {
                     <>
                       {/* DEBIT Transaction: Show Beneficiary Bank, hide personal info */}
                       <div className="font-semibold text-sm">
-                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                        {(selectedTransaction as any)?.beneficiary_bank_name ||
-                          (selectedTransaction as any)?.beneficiary_bank ||
+                        {selectedTransaction?.beneficiary_bank_name ||
+                          selectedTransaction?.beneficiary_bank ||
                           "Beneficiary Bank"}
                       </div>
                       <div className="text-xs text-gray-400 mt-1">
-                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                        {(selectedTransaction as any)?.beneficiary_bank_name ||
-                          (selectedTransaction as any)?.beneficiary_bank ||
+                        {selectedTransaction?.beneficiary_bank_name ||
+                          selectedTransaction?.beneficiary_bank ||
                           "Beneficiary Bank"}
                       </div>
                     </>
@@ -1049,38 +1045,35 @@ const AllTransactions = () => {
                 size="small"
                 bordered
               >
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                 <Descriptions.Item label="Originator Bank">
                   {selectedTransaction.transaction_type === "Debit"
                     ? "SunTrust Bank"
-                    : (selectedTransaction as any)?.originator_bank_name ||
-                      (selectedTransaction as any)?.originator_bank ||
+                    : selectedTransaction?.originator_bank_name ||
+                      selectedTransaction?.originator_bank ||
                       "N/A"}
                 </Descriptions.Item>
                 <Descriptions.Item label="Originator Name">
                   {selectedTransaction.transaction_type === "Debit"
                     ? "SunTrust Bank"
-                    : (selectedTransaction as any)?.originator_bank_name ||
-                      (selectedTransaction as any)?.originator_bank ||
+                    : selectedTransaction?.originator_bank_name ||
+                      selectedTransaction?.originator_bank ||
                       "External Sender"}
                 </Descriptions.Item>
                 <Descriptions.Item label="Beneficiary Account">
                   {/* Hide account number for privacy as requested */}
                   ******
                 </Descriptions.Item>
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                 <Descriptions.Item label="Beneficiary Bank">
                   {selectedTransaction.transaction_type === "Debit"
-                    ? (selectedTransaction as any)?.beneficiary_bank_name ||
-                      (selectedTransaction as any)?.beneficiary_bank ||
+                    ? selectedTransaction?.beneficiary_bank_name ||
+                      selectedTransaction?.beneficiary_bank ||
                       "N/A"
                     : "SunTrust Bank"}
                 </Descriptions.Item>
                 <Descriptions.Item label="Beneficiary Name">
                   {selectedTransaction.transaction_type === "Debit"
-                    ? (selectedTransaction as any)?.beneficiary_bank_name ||
-                      (selectedTransaction as any)?.beneficiary_bank ||
+                    ? selectedTransaction?.beneficiary_bank_name ||
+                      selectedTransaction?.beneficiary_bank ||
                       "External Receiver"
                     : "SunTrust Bank"}
                 </Descriptions.Item>
@@ -1097,9 +1090,8 @@ const AllTransactions = () => {
                 </Descriptions.Item>
                 <Descriptions.Item label="Fee">₦0.00</Descriptions.Item>
                 <Descriptions.Item label="VAT">₦0.00</Descriptions.Item>
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                 <Descriptions.Item label="Reference">
-                  {(selectedTransaction as any)?.reference ||
+                  {selectedTransaction?.reference ||
                     selectedTransaction.transaction_id}
                 </Descriptions.Item>
                 <Descriptions.Item label="Narration">
@@ -1116,17 +1108,14 @@ const AllTransactions = () => {
                 <Descriptions.Item label="Status">
                   {getTransactionStatusTag(selectedTransaction.status)}
                 </Descriptions.Item>
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                 <Descriptions.Item label="Category">
-                  {(selectedTransaction as any)?.category || "N/A"}
+                  {selectedTransaction?.category || "N/A"}
                 </Descriptions.Item>
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                 <Descriptions.Item label="Channel">
-                  {(selectedTransaction as any)?.channel || "N/A"}
+                  {selectedTransaction?.channel || "N/A"}
                 </Descriptions.Item>
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                 <Descriptions.Item label="Payment Method">
-                  {(selectedTransaction as any)?.payment_method || "N/A"}
+                  {selectedTransaction?.payment_method || "N/A"}
                 </Descriptions.Item>
               </Descriptions>
             </div>

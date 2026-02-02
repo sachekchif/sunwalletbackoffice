@@ -383,8 +383,8 @@ const LoginPage = () => {
                 <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm flex items-start gap-2">
                   <FaExclamationTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                   <span>
-                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                     {("data" in apiError &&
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
                       (apiError.data as any)?.statusmessage) ||
                       // eslint-disable-next-line @typescript-eslint/no-explicit-any
                       ("data" in apiError && (apiError.data as any)?.message) ||
