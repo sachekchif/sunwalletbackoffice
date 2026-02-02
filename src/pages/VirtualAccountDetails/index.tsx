@@ -33,6 +33,9 @@ import {
   CheckCircleOutlined,
   ClockCircleOutlined,
   ExportOutlined,
+  CloseCircleOutlined,
+  CalendarOutlined,
+  FileTextOutlined,
 } from "@ant-design/icons";
 import {
   useGetCompaniesQuery,
@@ -221,7 +224,8 @@ const VirtualAccountDetails = () => {
   const fetchAllDataForExport = async () => {
     setIsExporting(true);
     try {
-      const result = await dispatch(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await (dispatch as any)(
         api.endpoints.getTransactions.initiate({
           page: 1,
           pageSize: totalTransactions || 100,
@@ -261,7 +265,7 @@ const VirtualAccountDetails = () => {
 
     const filename = `account_transactions_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
 
-    const excelData = data.map((item) => ({
+    const excelData = data.map((item: Transaction) => ({
       Date: dayjs(item.date_created_time).format("MMM DD, YYYY hh:mm A"),
       Description: item.narration,
       "Transaction ID": item.transaction_id,

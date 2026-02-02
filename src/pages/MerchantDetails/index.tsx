@@ -13,9 +13,6 @@ import {
   Input,
   Tooltip,
   message,
-  Input,
-  Tooltip,
-  message,
   Avatar,
   Skeleton,
   Statistic,
@@ -28,13 +25,10 @@ import {
   CopyOutlined,
   EyeOutlined,
   UserOutlined,
-  ArrowLeftOutlined,
-  CopyOutlined,
-  EyeOutlined,
-  UserOutlined,
   ReloadOutlined,
   SearchOutlined,
   ExportOutlined,
+  BankOutlined,
 } from "@ant-design/icons";
 import { FiUsers } from "react-icons/fi";
 import {
@@ -243,7 +237,8 @@ const MerchantDetails = () => {
   const fetchAllDataForExport = async () => {
     setIsExporting(true);
     try {
-      const result = await dispatch(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await (dispatch as any)(
         api.endpoints.getCustomers.initiate({
           page: 1,
           pageSize: totalCustomers || 100,

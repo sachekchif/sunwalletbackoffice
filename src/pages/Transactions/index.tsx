@@ -1,7 +1,7 @@
 // pages/AllTransactions.tsx
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+
 import {
   Card,
   Table,
@@ -60,7 +60,7 @@ interface FilterState {
 }
 
 const AllTransactions = () => {
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -117,10 +117,9 @@ const AllTransactions = () => {
       }),
     ...(appliedFilters.status &&
       appliedFilters.status !== "all" && { status: appliedFilters.status }),
-    ...(appliedFilters.transaction_type &&
-      appliedFilters.transaction_type !== "all" && {
-        transaction_type: appliedFilters.transaction_type,
-      }),
+    ...(appliedFilters.transaction_type && {
+      transaction_type: appliedFilters.transaction_type,
+    }),
     ...(appliedFilters.originator_account_number && {
       originator_account_number: appliedFilters.originator_account_number,
     }),
@@ -192,15 +191,6 @@ const AllTransactions = () => {
   const handleViewTransaction = (transaction: Transaction) => {
     setSelectedTransaction(transaction);
     setTransactionDrawerVisible(true);
-  };
-
-  const handleViewCustomer = (customerId: string) => {
-    const customer = customers.find((c) => c.id === customerId);
-    if (customer) {
-      navigate(
-        `/merchants/${customer.parent_company_id}/accounts/${customerId}`,
-      );
-    }
   };
 
   const handleRefresh = () => {
@@ -276,7 +266,8 @@ const AllTransactions = () => {
   const fetchAllDataForExport = async () => {
     setIsExporting(true);
     try {
-      const result = await dispatch(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await (dispatch as any)(
         api.endpoints.getAllTransactions.initiate({
           ...appliedFilters,
           page: 1,
@@ -302,13 +293,13 @@ const AllTransactions = () => {
       return;
     }
 
-    const filename = `transactions_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
+    const filename = `transactions_export_${dayjs().format("YYYY-MM-DD_HH-mm")} `;
 
     const excelData = data.map((item: Transaction) => ({
       Date: dayjs(item.date_created_time).format("MMM DD, YYYY hh:mm A"),
       "Transaction ID": item.transaction_id,
       Type: item.transaction_type,
-      Amount: `₦${item.amount.toLocaleString()}`,
+      Amount: `₦${item.amount.toLocaleString()} `,
       Status: item.status,
       Sender: item.originator_account_name,
       Receiver: item.beneficiary_account_name,
@@ -384,7 +375,7 @@ const AllTransactions = () => {
       width: 120,
       render: (amount, record) => (
         <div
-          className={`font-bold ${record.transaction_type === "Credit" ? "text-green-600" : "text-red-600"}`}
+          className={`font - bold ${record.transaction_type === "Credit" ? "text-green-600" : "text-red-600"} `}
         >
           {record.transaction_type === "Credit" ? "+" : "-"}₦
           {amount.toLocaleString()}
@@ -453,34 +444,34 @@ const AllTransactions = () => {
         </div>
       ),
     },
-    {
-      title: "Customer",
-      key: "customer",
-      width: 150,
-      render: (_, record) => {
-        const customer = customers.find((c) => c.id === record.customer_id);
-        return customer ? (
-          <div
-            className="cursor-pointer hover:text-[#065c28]"
-            onClick={() => handleViewCustomer(record.customer_id)}
-          >
-            <div className="flex items-center gap-1">
-              <UserOutlined className="text-gray-400" />
-              <div>
-                <div className="text-sm">
-                  {customer.first_name} {customer.last_name}
-                </div>
-                <div className="text-xs text-gray-500">
-                  {customer.account_number}
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="text-gray-400">Unknown</div>
-        );
-      },
-    },
+    // {
+    //   title: "Customer",
+    //   key: "customer",
+    //   width: 150,
+    //   render: (_, record) => {
+    //     const customer = customers.find((c) => c.id === record.customer_id);
+    //     return customer ? (
+    //       <div
+    //         className="cursor-pointer hover:text-[#065c28]"
+    //         onClick={() => handleViewCustomer(record.customer_id)}
+    //       >
+    //         <div className="flex items-center gap-1">
+    //           <UserOutlined className="text-gray-400" />
+    //           <div>
+    //             <div className="text-sm">
+    //               {customer.first_name} {customer.last_name}
+    //             </div>
+    //             <div className="text-xs text-gray-500">
+    //               {customer.account_number}
+    //             </div>
+    //           </div>
+    //         </div>
+    //       </div>
+    //     ) : (
+    //       <div className="text-gray-400">Unknown</div>
+    //     );
+    //   },
+    // },
     {
       title: "Description",
       dataIndex: "narration",
@@ -522,7 +513,7 @@ const AllTransactions = () => {
               Showing transactions for{" "}
               {appliedFilters.start_date === appliedFilters.end_date
                 ? dayjs(appliedFilters.start_date).format("MMMM DD, YYYY")
-                : `${dayjs(appliedFilters.start_date).format("MMM DD, YYYY")} - ${dayjs(appliedFilters.end_date).format("MMM DD, YYYY")}`}
+                : `${dayjs(appliedFilters.start_date).format("MMM DD, YYYY")} - ${dayjs(appliedFilters.end_date).format("MMM DD, YYYY")} `}
             </p>
           </div>
           <div className="flex gap-2">
@@ -862,7 +853,7 @@ const AllTransactions = () => {
                   showSizeChanger: true,
                   showQuickJumper: true,
                   showTotal: (total, range) =>
-                    `${range[0]}-${range[1]} of ${total} transactions`,
+                    `${range[0]} -${range[1]} of ${total} transactions`,
                 }}
                 onChange={handleTableChange}
                 rowKey="id"
@@ -905,7 +896,7 @@ const AllTransactions = () => {
               {/* Transaction Header */}
               <div className="text-center">
                 <div
-                  className={`text-3xl font-bold ${selectedTransaction.transaction_type === "Credit" ? "text-green-600" : "text-red-600"}`}
+                  className={`text - 3xl font - bold ${selectedTransaction.transaction_type === "Credit" ? "text-green-600" : "text-red-600"} `}
                 >
                   {selectedTransaction.transaction_type === "Credit"
                     ? "+"
@@ -1009,29 +1000,31 @@ const AllTransactions = () => {
 
                 <div className="p-4 bg-gray-50 rounded-lg">
                   <div className="text-xs text-gray-500 mb-1 flex items-center gap-1">
+                    <UserOutlined size={12} /> SENDER
+                  </div>
+                  <div className="font-semibold text-sm">
+                    {selectedTransaction?.originator_account_name ||
+                      "Unknown Sender"}
+                  </div>
+                  <div className="text-xs text-gray-400 mt-1">
+                    {selectedTransaction?.originator_bank_name ||
+                      selectedTransaction?.originator_bank ||
+                      "Unknown Bank"}
+                  </div>
+                </div>
+
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs text-gray-500 mb-1 flex items-center gap-1">
                     <UserOutlined size={12} /> RECEIVER
                   </div>
-                  {selectedTransaction.transaction_type === "Debit" ? (
-                    <>
-                      {/* DEBIT Transaction: Show Beneficiary Bank, hide personal info */}
-                      <div className="font-semibold text-sm">
-                        {selectedTransaction?.beneficiary_bank_name ||
-                          selectedTransaction?.beneficiary_bank ||
-                          "Beneficiary Bank"}
-                      </div>
-                      <div className="text-xs text-gray-400 mt-1">
-                        {selectedTransaction?.beneficiary_bank_name ||
-                          selectedTransaction?.beneficiary_bank ||
-                          "Beneficiary Bank"}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="font-semibold text-sm">SunTrust Bank</div>
-                      <div className="text-xs text-gray-400 mt-1">
-                        SunTrust Bank
-                      </div>
-                    </>
+                  <div className="font-semibold text-sm">
+                    {selectedTransaction?.beneficiary_account_name ||
+                      "Unknown Receiver"}
+                  </div>
+                  {selectedTransaction.transaction_type === "Credit" && (
+                    <div className="text-xs text-gray-400 mt-1">
+                      SunTrust Bank
+                    </div>
                   )}
                 </div>
               </div>
@@ -1046,37 +1039,29 @@ const AllTransactions = () => {
                 bordered
               >
                 <Descriptions.Item label="Originator Bank">
-                  {selectedTransaction.transaction_type === "Debit"
-                    ? "SunTrust Bank"
-                    : selectedTransaction?.originator_bank_name ||
-                      selectedTransaction?.originator_bank ||
-                      "N/A"}
+                  {selectedTransaction?.originator_bank_name ||
+                    selectedTransaction?.originator_bank ||
+                    "N/A"}
                 </Descriptions.Item>
                 <Descriptions.Item label="Originator Name">
-                  {selectedTransaction.transaction_type === "Debit"
-                    ? "SunTrust Bank"
-                    : selectedTransaction?.originator_bank_name ||
-                      selectedTransaction?.originator_bank ||
-                      "External Sender"}
+                  {selectedTransaction?.originator_account_name || "N/A"}
                 </Descriptions.Item>
-                <Descriptions.Item label="Beneficiary Account">
-                  {/* Hide account number for privacy as requested */}
-                  ******
+                <Descriptions.Item label="Originator Account">
+                  {selectedTransaction?.originator_account_number || "N/A"}
                 </Descriptions.Item>
+
                 <Descriptions.Item label="Beneficiary Bank">
-                  {selectedTransaction.transaction_type === "Debit"
-                    ? selectedTransaction?.beneficiary_bank_name ||
-                      selectedTransaction?.beneficiary_bank ||
-                      "N/A"
-                    : "SunTrust Bank"}
+                  {selectedTransaction?.beneficiary_bank_name ||
+                    selectedTransaction?.beneficiary_bank ||
+                    "N/A"}
                 </Descriptions.Item>
                 <Descriptions.Item label="Beneficiary Name">
-                  {selectedTransaction.transaction_type === "Debit"
-                    ? selectedTransaction?.beneficiary_bank_name ||
-                      selectedTransaction?.beneficiary_bank ||
-                      "External Receiver"
-                    : "SunTrust Bank"}
+                  {selectedTransaction?.beneficiary_account_name || "N/A"}
                 </Descriptions.Item>
+                <Descriptions.Item label="Beneficiary Account">
+                  {selectedTransaction?.beneficiary_account_number || "N/A"}
+                </Descriptions.Item>
+
                 <Descriptions.Item label="Amount">
                   <Tag
                     color={

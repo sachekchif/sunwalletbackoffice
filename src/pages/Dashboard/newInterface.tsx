@@ -339,7 +339,8 @@ const AllMerchantsPage = () => {
     setIsExporting(true);
     try {
       // Use the total count from the current query to fetch all records
-      const result = await dispatch(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await (dispatch as any)(
         api.endpoints.getCompanies.initiate({
           page: 1,
           pageSize: totalCompanies || 100, // Use the total count available in the component

@@ -206,7 +206,8 @@ const Customers = () => {
   const fetchAllDataForExport = async () => {
     setIsExporting(true);
     try {
-      const result = await dispatch(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await (dispatch as any)(
         api.endpoints.getCustomers.initiate({
           page: 1,
           pageSize: totalCustomers || 100,
@@ -236,7 +237,7 @@ const Customers = () => {
 
     const filename = `customers_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
 
-    const excelData = data.map((item) => ({
+    const excelData = data.map((item: Customer) => ({
       "Account Number": item.account_number,
       "Customer Name": `${item.first_name} ${item.last_name}`,
       Phone: item.phone_number,
