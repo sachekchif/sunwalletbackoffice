@@ -1,12 +1,9 @@
 // pages/AllTransactions.tsx
-// @ts-nocheck
-import React, { useState } from "react";
+
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Card,
-  Row,
-  Col,
-  Statistic,
   Table,
   Tag,
   Button,
@@ -23,13 +20,10 @@ import {
   Drawer,
 } from "antd";
 import {
-  DollarOutlined,
-  TransactionOutlined,
   FilterOutlined,
   ReloadOutlined,
   EyeOutlined,
   CopyOutlined,
-  SearchOutlined,
   BankOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
@@ -41,12 +35,12 @@ import {
   DownloadOutlined,
 } from "@ant-design/icons";
 import { useGetAllTransactionsQuery, useGetCustomersQuery, api } from "../../store/authApi";
+import type { Transaction } from "../../store/authApi";
 import { useDispatch } from "react-redux";
 import { exportToExcel, downloadReceipt } from "../../Utils/exportUtils";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from 'dayjs';
 
-const { Search } = Input;
 const { Option } = Select;
 const { RangePicker } = DatePicker;
 
@@ -132,12 +126,13 @@ const AllTransactions = () => {
   const customers = customersResponse?.data.data || [];
 
   // Calculate stats
-  const totalAmount = transactions.reduce((sum, t) => sum + t.amount, 0);
-  const creditTransactions = transactions.filter(t => t.transaction_type === "Credit");
-  const debitTransactions = transactions.filter(t => t.transaction_type === "Debit");
-  const completedTransactions = transactions.filter(t => t.status === 'walletTreated').length;
-  const pendingTransactions = transactions.filter(t => t.status === 'pending').length;
-  const failedTransactions = transactions.filter(t => t.status === 'failed').length;
+  // Calculate stats
+  // const totalAmount = transactions.reduce((sum, t) => sum + t.amount, 0);
+  // const creditTransactions = transactions.filter(t => t.transaction_type === "Credit");
+  // const debitTransactions = transactions.filter(t => t.transaction_type === "Debit");
+  // const completedTransactions = transactions.filter(t => t.status === 'walletTreated').length;
+  // const pendingTransactions = transactions.filter(t => t.status === 'pending').length;
+  // const failedTransactions = transactions.filter(t => t.status === 'failed').length;
 
   const getTransactionStatusTag = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -183,6 +178,7 @@ const AllTransactions = () => {
     message.success("Transactions refreshed!");
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleTableChange = (pagination: any) => {
     setCurrentPage(pagination.current);
     setPageSize(pagination.pageSize);
@@ -271,7 +267,7 @@ const AllTransactions = () => {
 
     const filename = `transactions_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
 
-    const excelData = data.map(item => ({
+    const excelData = data.map((item: Transaction) => ({
       "Date": dayjs(item.date_created_time).format("MMM DD, YYYY hh:mm A"),
       "Transaction ID": item.transaction_id,
       "Type": item.transaction_type,
@@ -679,7 +675,7 @@ const AllTransactions = () => {
                   appliedFilters.end_date !== dayjs().endOf('day').format('YYYY-MM-DD')) && (
                     <Tag color="blue" closable onClose={() => {
                       const today = [dayjs().startOf('day'), dayjs().endOf('day')];
-                      setDateRange(today);
+                      setDateRange(today as [dayjs.Dayjs, dayjs.Dayjs] | null);
                       setAppliedFilters(prev => ({
                         ...prev,
                         start_date: today[0].format('YYYY-MM-DD'),
@@ -752,15 +748,6 @@ const AllTransactions = () => {
                 onClick={() => downloadReceipt(selectedTransaction, 'transaction')}
               >
                 Download Receipt
-              </Button>
-              <Button
-                icon={<CopyOutlined />}
-                onClick={() => handleCopyToClipboard(
-                  JSON.stringify(selectedTransaction, null, 2),
-                  "Transaction details"
-                )}
-              >
-                Copy Details
               </Button>
               <Button
                 type="primary"
@@ -837,7 +824,8 @@ const AllTransactions = () => {
                   </div>
                   <div className="font-semibold text-sm">{selectedTransaction.originator_account_name}</div>
                   <div className="text-xs font-mono text-gray-500 mt-1">{selectedTransaction.originator_account_number}</div>
-                  <div className="text-xs text-gray-400 mt-1">{selectedTransaction.originator_bank || "Suntrust Bank"}</div>
+                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                  <div className="text-xs text-gray-400 mt-1">{(selectedTransaction as any)?.originator_bank || "Suntrust Bank"}</div>
                 </div>
 
                 <div className="p-4 bg-gray-50 rounded-lg">
@@ -846,7 +834,8 @@ const AllTransactions = () => {
                   </div>
                   <div className="font-semibold text-sm">{selectedTransaction.beneficiary_account_name}</div>
                   <div className="text-xs font-mono text-gray-500 mt-1">{selectedTransaction.beneficiary_account_number}</div>
-                  <div className="text-xs text-gray-400 mt-1">{selectedTransaction.beneficiary_bank || "Local Bank"}</div>
+                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                  <div className="text-xs text-gray-400 mt-1">{(selectedTransaction as any)?.beneficiary_bank || "Local Bank"}</div>
                 </div>
               </div>
 
@@ -854,21 +843,32 @@ const AllTransactions = () => {
 
               {/* Additional Details */}
               <Descriptions title="Additional Info" column={1} size="small" bordered>
-                <Descriptions.Item label="Reference">
-                  {selectedTransaction.reference || "N/A"}
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                <Descriptions.Item label="Originator Bank">{(selectedTransaction as any)?.originator_bank || 'N/A'}</Descriptions.Item>
+                <Descriptions.Item label="Originator Name">{selectedTransaction.originator_account_name}</Descriptions.Item>
+                <Descriptions.Item label="Beneficiary Account">{selectedTransaction.beneficiary_account_number}</Descriptions.Item>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                <Descriptions.Item label="Beneficiary Bank">{(selectedTransaction as any)?.beneficiary_bank || 'N/A'}</Descriptions.Item>
+                <Descriptions.Item label="Beneficiary Name">{selectedTransaction.beneficiary_account_name}</Descriptions.Item>
+                <Descriptions.Item label="Amount">
+                  <Tag color={selectedTransaction.transaction_type === "Credit" ? "green" : "red"}>
+                    ₦{selectedTransaction.amount.toLocaleString()}
+                  </Tag>
                 </Descriptions.Item>
-                <Descriptions.Item label="Narration">
-                  {selectedTransaction.narration}
-                </Descriptions.Item>
-                <Descriptions.Item label="Category">
-                  {selectedTransaction.category || "N/A"}
-                </Descriptions.Item>
-                <Descriptions.Item label="Channel">
-                  {selectedTransaction.channel || "N/A"}
-                </Descriptions.Item>
-                <Descriptions.Item label="Payment Method">
-                  {selectedTransaction.payment_method || "N/A"}
-                </Descriptions.Item>
+                <Descriptions.Item label="Fee">₦0.00</Descriptions.Item>
+                <Descriptions.Item label="VAT">₦0.00</Descriptions.Item>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                <Descriptions.Item label="Reference">{(selectedTransaction as any)?.reference || selectedTransaction.transaction_id}</Descriptions.Item>
+                <Descriptions.Item label="Narration">{selectedTransaction.narration}</Descriptions.Item>
+                <Descriptions.Item label="Date">{dayjs(selectedTransaction.date_created_time).format('MMM D, YYYY h:mm A')}</Descriptions.Item>
+                <Descriptions.Item label="Session ID">{selectedTransaction.sessionId || 'N/A'}</Descriptions.Item>
+                <Descriptions.Item label="Status">{getTransactionStatusTag(selectedTransaction.status)}</Descriptions.Item>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                <Descriptions.Item label="Category">{(selectedTransaction as any)?.category || 'N/A'}</Descriptions.Item>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                <Descriptions.Item label="Channel">{(selectedTransaction as any)?.channel || 'N/A'}</Descriptions.Item>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                <Descriptions.Item label="Payment Method">{(selectedTransaction as any)?.payment_method || 'N/A'}</Descriptions.Item>
               </Descriptions>
             </div>
           )}

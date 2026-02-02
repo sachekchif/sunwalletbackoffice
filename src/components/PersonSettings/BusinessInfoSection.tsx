@@ -25,7 +25,7 @@ export const BusinessInfoSection = ({ initialValues, onSave, loading }: Business
     try {
       await onSave(values);
       message.success('Business information updated successfully');
-    } catch (error) {
+    } catch {
       message.error('Failed to update business information');
     }
   };
@@ -35,7 +35,7 @@ export const BusinessInfoSection = ({ initialValues, onSave, loading }: Business
       <Title level={4} className="mb-6">
         Business Information
       </Title>
-      
+
       <Form
         form={form}
         layout="vertical"

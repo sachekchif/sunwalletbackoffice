@@ -1,29 +1,24 @@
 // pages/Customers.tsx
-// @ts-nocheck
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+
+import { useState } from "react";
+// import { useNavigate } from "react-router-dom";
 import {
   Card,
   Row,
-  Col,
   Statistic,
   Table,
   Tag,
   Button,
   Space,
   Input,
-  Select,
-  DatePicker,
   Tooltip,
   message,
   Spin,
   Empty,
   Divider,
   Avatar,
-  Badge,
-  Descriptions,
   Modal,
-  InputNumber,
+  Descriptions,
 } from "antd";
 import {
   UserOutlined,
@@ -31,38 +26,33 @@ import {
   MailOutlined,
   EnvironmentOutlined,
   BankOutlined,
-  DollarOutlined,
-  FilterOutlined,
-  ReloadOutlined,
-  EyeOutlined,
-  CopyOutlined,
-  SearchOutlined,
-  CalendarOutlined,
-  IdcardOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
   ClockCircleOutlined,
-  ArrowRightOutlined,
-  BarChartOutlined,
   TeamOutlined,
   ExportOutlined,
+  CopyOutlined,
+  EyeOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+  FilterOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
 } from "@ant-design/icons";
-import { useGetCompaniesQuery, useGetCustomersQuery, api } from "../../store/authApi";
+import { useGetCustomersQuery, api } from "../../store/authApi";
+import type { Customer } from "../../store/authApi";
 import { useDispatch } from "react-redux";
 import { exportToExcel } from "../../Utils/exportUtils";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from 'dayjs';
 
 const { Search } = Input;
-const { Option } = Select;
-const { RangePicker } = DatePicker;
+
 
 interface FilterState {
   account_number: string | undefined;
 }
 
 const Customers = () => {
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -95,25 +85,26 @@ const Customers = () => {
   });
 
   // Get merchants for filter dropdown
-  const { data: merchantsResponse } = useGetCompaniesQuery({
-    page: 1,
-    pageSize: 100,
-  });
+  // const { data: merchantsResponse } = useGetCompaniesQuery({
+  //   page: 1,
+  //   pageSize: 100,
+  // });
 
   // Extract data
   const customers = customersResponse?.data.data || [];
   const totalCustomers = customersResponse?.data?.total;
   // console.log(totalCustomers);
 
-  const merchants = merchantsResponse?.data.data || [];
+  // const merchants = merchantsResponse?.data.data || [];
 
   // Calculate stats
-  const totalBalance = customers.reduce((sum, c) => sum + c.balance, 0);
-  const activeCustomers = customers.filter(c => c.status === 'active').length;
-  const inactiveCustomers = customers.filter(c => c.status === 'inactive').length;
-  const tier1Customers = customers.filter(c => c.tier === 1).length;
-  const tier2Customers = customers.filter(c => c.tier === 2).length;
-  const tier3Customers = customers.filter(c => c.tier === 3).length;
+  // Calculate stats
+  // const totalBalance = customers.reduce((sum, c) => sum + c.balance, 0);
+  // const activeCustomers = customers.filter(c => c.status === 'active').length;
+  // const inactiveCustomers = customers.filter(c => c.status === 'inactive').length;
+  // const tier1Customers = customers.filter(c => c.tier === 1).length;
+  // const tier2Customers = customers.filter(c => c.tier === 2).length;
+  // const tier3Customers = customers.filter(c => c.tier === 3).length;
 
   const getStatusTag = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -149,21 +140,22 @@ const Customers = () => {
     setIsDetailModalVisible(true);
   };
 
-  const handleNavigateToCustomer = (customer: Customer) => {
-    if (customer.parent_company_id) {
-      navigate(`/merchants/${customer.parent_company_id}/accounts/${customer.id}`, {
-        state: { customer }
-      });
-    } else {
-      message.warning("Cannot navigate: No merchant associated with this customer");
-    }
-  };
+  // const handleNavigateToCustomer = (customer: Customer) => {
+  //   if (customer.parent_company_id) {
+  //     navigate(`/merchants/${customer.parent_company_id}/accounts/${customer.id}`, {
+  //       state: { customer }
+  //     });
+  //   } else {
+  //     message.warning("Cannot navigate: No merchant associated with this customer");
+  //   }
+  // };
 
   const handleRefresh = () => {
     refetchCustomers();
     message.success("Customers refreshed!");
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleTableChange = (pagination: any) => {
     setCurrentPage(pagination.current);
     setPageSize(pagination.pageSize);

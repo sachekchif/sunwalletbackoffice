@@ -7,6 +7,7 @@ import { FaPaperPlane, FaRegPaperPlane } from 'react-icons/fa6';
 import ProtectedRoutes from '../Utils/ProtectedRoutes';
 import { MdAccountBalance, MdOutlineAccountBalance } from 'react-icons/md';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const preloadComponent = (factory: () => Promise<any>) => {
   const LazyComponent = lazy(factory);
   return {

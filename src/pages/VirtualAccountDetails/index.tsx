@@ -1,6 +1,6 @@
 // pages/VirtualAccountDetails.tsx
-// @ts-nocheck
-import React, { useState, useEffect } from "react";
+
+import { useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   Card,
@@ -17,7 +17,6 @@ import {
   message,
   Input,
   Tooltip,
-  Modal,
   Select,
   DatePicker,
   Spin,
@@ -26,32 +25,23 @@ import {
 } from "antd";
 import {
   ArrowLeftOutlined,
-  DollarOutlined,
   UserOutlined,
   CopyOutlined,
   EyeOutlined,
   FilterOutlined,
   ReloadOutlined,
-  TransactionOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
-  CloseCircleOutlined,
-  FileTextOutlined,
-  IdcardOutlined,
-  CalendarOutlined,
-  BankOutlined,
-  DownloadOutlined,
   ExportOutlined,
-  FileExcelOutlined,
 } from "@ant-design/icons";
 import { useGetCompaniesQuery, useGetCustomersQuery, useGetTransactionsQuery, api } from "../../store/authApi";
+import type { Customer, Transaction } from "../../store/authApi";
 import { useDispatch } from "react-redux";
 import { exportToExcel } from "../../Utils/exportUtils";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from 'dayjs';
 import { BiMoney } from "react-icons/bi";
 
-const { Search } = Input;
 const { Option } = Select;
 const { RangePicker } = DatePicker;
 
@@ -83,6 +73,7 @@ const VirtualAccountDetails = () => {
 
   // Get customer data from state (passed from MerchantDetails) or fetch from API
   const customerFromState = location.state?.customer as Customer | undefined;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const merchantFromState = location.state?.merchant as any;
 
   // Fetch merchant details
@@ -186,6 +177,7 @@ const VirtualAccountDetails = () => {
     message.success("Transactions refreshed!");
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleTableChange = (pagination: any) => {
     setCurrentPage(pagination.current);
     setPageSize(pagination.pageSize);
@@ -243,6 +235,7 @@ const VirtualAccountDetails = () => {
   };
 
   const applyFilters = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const filters: any = {};
 
     if (searchText) {
@@ -698,7 +691,8 @@ const VirtualAccountDetails = () => {
               </Select>
               <RangePicker
                 value={dateRange}
-                onChange={(dates) => setDateRange(dates as [dayjs.Dayjs, dayjs.Dayjs])}
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                onCalendarChange={(dates: any) => { setDateRange(dates as [dayjs.Dayjs, dayjs.Dayjs]) }}
                 format="YYYY-MM-DD"
               />
               <Button

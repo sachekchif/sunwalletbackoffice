@@ -1,22 +1,20 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  FiSearch,
-  FiX,
   FiSettings,
   FiEye,
   FiLogOut,
 } from "react-icons/fi";
 import { Drawer, Dropdown } from "antd";
-import { getSidebarItems } from "../../router/Router";
+// import { getSidebarItems } from "../../router/Router";
 import profile from "../../assets/images/black-ppl-img.jpg";
 import NotificationButton from "./notifications";
 import type { MenuProps } from 'antd';
 
-interface SidebarItem {
-  name: string;
-  path: string;
-}
+// interface SidebarItem {
+//   name: string;
+//   path: string;
+// }
 
 interface TopbarProps {
   onMenuClick: () => void;
@@ -35,18 +33,18 @@ interface UserData {
 }
 
 const Topbar: React.FC<TopbarProps> = () => {
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [suggestions, setSuggestions] = useState<SidebarItem[]>([]);
+  // const [searchQuery, setSearchQuery] = useState<string>("");
+  // const [suggestions, setSuggestions] = useState<SidebarItem[]>([]);
   const [showNotifications, setShowNotifications] = useState<boolean>(false);
   const [userData, setUserData] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
-  
+
   const navigate = useNavigate();
 
-  const sidebarSections = getSidebarItems();
-  const pages: SidebarItem[] = sidebarSections.flatMap(
-    (section) => section.items
-  );
+  // const sidebarSections = getSidebarItems();
+  // const pages: SidebarItem[] = sidebarSections.flatMap(
+  //   (section) => section.items
+  // );
 
   // Mock notifications
   const notifications = [
@@ -90,35 +88,35 @@ const Topbar: React.FC<TopbarProps> = () => {
     fetchUserData();
   }, [navigate]);
 
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const query = e.target.value.toLowerCase();
-    setSearchQuery(query);
-    if (query) {
-      const filtered = pages.filter((page) =>
-        page.name.toLowerCase().includes(query)
-      );
-      setSuggestions(filtered);
-    } else {
-      setSuggestions([]);
-    }
-  };
+  // const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  //   const query = e.target.value.toLowerCase();
+  //   setSearchQuery(query);
+  //   if (query) {
+  //     const filtered = pages.filter((page) =>
+  //       page.name.toLowerCase().includes(query)
+  //     );
+  //     setSuggestions(filtered);
+  //   } else {
+  //     setSuggestions([]);
+  //   }
+  // };
 
-  const handleSuggestionClick = (path: string) => {
-    navigate(path.startsWith("/") ? path : `/${path}`);
-    setSearchQuery("");
-    setSuggestions([]);
-  };
+  // const handleSuggestionClick = (path: string) => {
+  //   navigate(path.startsWith("/") ? path : `/ ${ path } `);
+  //   setSearchQuery("");
+  //   setSuggestions([]);
+  // };
 
-  const handleClearSearch = () => {
-    setSearchQuery("");
-    setSuggestions([]);
-  };
+  // const handleClearSearch = () => {
+  //   setSearchQuery("");
+  //   setSuggestions([]);
+  // };
 
   const handleLogout = () => {
     // Clear user data from storage
     sessionStorage.removeItem('user');
     localStorage.removeItem('user');
-    
+
     // Redirect to login page
     navigate('/login');
   };
@@ -228,7 +226,7 @@ const Topbar: React.FC<TopbarProps> = () => {
           {/* Right side - Search, Notifications, Profile */}
           <div className="flex items-center space-x-4">
             {/* Search Bar - Optional, kept for future use */}
-            {false && ( // Set to false to hide search for now
+            {/* {false && ( // Set to false to hide search for now
               <div className="relative hidden md:block">
                 <div className="relative">
                   <input
@@ -249,7 +247,6 @@ const Topbar: React.FC<TopbarProps> = () => {
                   )}
                 </div>
                 
-                {/* Search Suggestions */}
                 {suggestions.length > 0 && (
                   <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-64 overflow-y-auto">
                     {suggestions.map((item, index) => (
@@ -265,15 +262,15 @@ const Topbar: React.FC<TopbarProps> = () => {
                   </div>
                 )}
               </div>
-            )}
+            )} */}
 
             {/* Notifications */}
             <NotificationButton />
 
             {/* Profile Dropdown */}
-            <Dropdown 
-              menu={{ items: profileMenuItems }} 
-              trigger={["click"]} 
+            <Dropdown
+              menu={{ items: profileMenuItems }}
+              trigger={["click"]}
               placement="bottomRight"
               overlayClassName="w-64"
             >

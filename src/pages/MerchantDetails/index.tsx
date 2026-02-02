@@ -1,5 +1,5 @@
-// @ts-nocheck
-import React, { useEffect, useState } from "react";
+
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Card,
@@ -14,13 +14,14 @@ import {
   Input,
   Tooltip,
   message,
-  Divider,
+  Input,
+  Tooltip,
+  message,
   Avatar,
   Skeleton,
   Statistic,
   Spin,
   Empty,
-  Form,
   Select,
 } from "antd";
 import {
@@ -28,16 +29,12 @@ import {
   CopyOutlined,
   EyeOutlined,
   UserOutlined,
-  PhoneOutlined,
-  MailOutlined,
-  EnvironmentOutlined,
-  ClockCircleOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  BankOutlined,
-  DollarOutlined,
+  ArrowLeftOutlined,
+  CopyOutlined,
+  EyeOutlined,
+  UserOutlined,
+
   ReloadOutlined,
-  IdcardOutlined,
   SearchOutlined,
   ExportOutlined,
 } from "@ant-design/icons";
@@ -47,6 +44,7 @@ import { useDispatch } from "react-redux";
 import { exportToExcel } from "../../Utils/exportUtils";
 import dayjs from "dayjs";
 import type { Customer } from "../../store/authApi";
+import type { ColumnsType } from "antd/es/table";
 
 const { TabPane } = Tabs;
 const { Search } = Input;
@@ -60,7 +58,7 @@ const MerchantDetails = () => {
   const [searchType, setSearchType] = useState<string>('account_number');
   const [searchValue, setSearchValue] = useState<string>("");
   const [activeTab, setActiveTab] = useState("virtual-accounts");
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  // const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [isExporting, setIsExporting] = useState(false);
@@ -108,31 +106,31 @@ const MerchantDetails = () => {
   const customers = customersResponse?.data?.data || [];
   const totalCustomers = customersResponse?.data?.total || 0;
 
-  const getStatusTag = (status: string) => {
-    switch (status?.toLowerCase()) {
-      case "active":
-        return (
-          <Tag icon={<CheckCircleOutlined />} color="success">
-            Active
-          </Tag>
-        );
-      case "pending":
-      case "inactive":
-        return (
-          <Tag icon={<ClockCircleOutlined />} color="warning">
-            {status?.charAt(0).toUpperCase() + status?.slice(1)}
-          </Tag>
-        );
-      case "suspended":
-        return (
-          <Tag icon={<CloseCircleOutlined />} color="error">
-            Suspended
-          </Tag>
-        );
-      default:
-        return <Tag color="default">{status || "Unknown"}</Tag>;
-    }
-  };
+  // const getStatusTag = (status: string) => {
+  //   switch (status?.toLowerCase()) {
+  //     case "active":
+  //       return (
+  //         <Tag icon={<CheckCircleOutlined />} color="success">
+  //           Active
+  //         </Tag>
+  //       );
+  //     case "pending":
+  //     case "inactive":
+  //       return (
+  //         <Tag icon={<ClockCircleOutlined />} color="warning">
+  //           {status?.charAt(0).toUpperCase() + status?.slice(1)}
+  //         </Tag>
+  //       );
+  //     case "suspended":
+  //       return (
+  //         <Tag icon={<CloseCircleOutlined />} color="error">
+  //           Suspended
+  //         </Tag>
+  //       );
+  //     default:
+  //       return <Tag color="default">{status || "Unknown"}</Tag>;
+  //   }
+  // };
 
   const getAccountStatusTag = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -171,6 +169,7 @@ const MerchantDetails = () => {
     message.success("Data refreshed!");
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleTableChange = (pagination: any) => {
     setCurrentPage(pagination.current);
     setPageSize(pagination.pageSize);
@@ -195,7 +194,7 @@ const MerchantDetails = () => {
     }
 
     // Set search parameters based on selected type
-    const params: any = {};
+    const params: { account_number?: string; first_name?: string; last_name?: string } = {};
 
     switch (searchType) {
       case 'account_number':
@@ -257,7 +256,7 @@ const MerchantDetails = () => {
 
     const filename = `virtual_accounts_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
 
-    const excelData = data.map(item => ({
+    const excelData = data.map((item: Customer) => ({
       "Account Number": item.account_number,
       "Customer Name": `${item.first_name} ${item.last_name}`,
       "Phone": item.phone_number,
@@ -276,7 +275,7 @@ const MerchantDetails = () => {
       dataIndex: "account_number",
       key: "account_number",
       width: 160,
-      render: (text, record) => (
+      render: (text: string) => (
         <div className="flex items-center gap-2">
           <span className="font-mono text-sm">{text}</span>
           <Tooltip title="Copy account number">
@@ -297,7 +296,7 @@ const MerchantDetails = () => {
       title: "Customer Name",
       key: "name",
       width: 200,
-      render: (_, record) => (
+      render: (_: unknown, record: Customer) => (
         <div>
           <div className="font-medium">
             {record.first_name} {record.last_name}

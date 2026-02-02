@@ -10,10 +10,10 @@ interface SecuritySectionProps {
   onRegenerateBackupCodes: () => Promise<void>;
 }
 
-export const SecuritySection = ({ 
-  twoFactorEnabled, 
-  onToggle2FA, 
-  onRegenerateBackupCodes 
+export const SecuritySection = ({
+  twoFactorEnabled,
+  onToggle2FA,
+  onRegenerateBackupCodes
 }: SecuritySectionProps) => {
   const [loading, setLoading] = useState<'2fa' | 'backup-codes' | null>(null);
 
@@ -22,11 +22,11 @@ export const SecuritySection = ({
     try {
       await onToggle2FA(checked);
       message.success(
-        checked 
-          ? 'Two-factor authentication enabled' 
+        checked
+          ? 'Two-factor authentication enabled'
           : 'Two-factor authentication disabled'
       );
-    } catch (error) {
+    } catch {
       message.error('Failed to update two-factor authentication');
     } finally {
       setLoading('2fa');
@@ -38,7 +38,7 @@ export const SecuritySection = ({
     try {
       await onRegenerateBackupCodes();
       message.success('Backup codes regenerated');
-    } catch (error) {
+    } catch {
       message.error('Failed to regenerate backup codes');
     } finally {
       setLoading('backup-codes');
@@ -79,14 +79,14 @@ export const SecuritySection = ({
             <Button icon={<QrcodeOutlined />} type="primary">
               Set Up Authenticator App
             </Button>
-            
-            <Popover 
-              title="Regenerate Backup Codes?" 
+
+            <Popover
+              title="Regenerate Backup Codes?"
               content={
                 <div>
                   <p>This will invalidate your current backup codes.</p>
-                  <Button 
-                    danger 
+                  <Button
+                    danger
                     onClick={handleRegenerateBackupCodes}
                     loading={loading === 'backup-codes'}
                   >
@@ -95,8 +95,8 @@ export const SecuritySection = ({
                 </div>
               }
             >
-              <Button 
-                icon={<LockOutlined />} 
+              <Button
+                icon={<LockOutlined />}
                 loading={loading === 'backup-codes'}
               >
                 Regenerate Backup Codes

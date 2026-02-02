@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-nocheck
 import { AppLayout } from "../../components/AppLayout";
 import { Button, Card, Input, Table, Tag, Drawer, Descriptions, Space, Modal, message, Badge, Divider, Tabs, Typography } from "antd";
@@ -190,17 +191,17 @@ export const APICallsPage = () => {
 
   const handleBlock = async () => {
     if (!selectedRecord) return;
-    
+
     setLoading(true);
     try {
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 800));
-      
+
       // In a real app, you would update your state or refetch data here
       message.success(
         `${selectedRecord.merchantName} has been ${selectedRecord.blocked ? 'unblocked' : 'blocked'} from accessing ${selectedRecord.apiName}`
       );
-      
+
       // Update the blocked status in our mock data
       // const updatedRecord = {
       //   ...selectedRecord,
@@ -222,9 +223,9 @@ export const APICallsPage = () => {
       //     }
       //   ]
       // };
-      
+
       setIsBlockModalVisible(false);
-    } catch (error) {
+    } catch {
       message.error('Failed to update access status');
     } finally {
       setLoading(false);
@@ -245,10 +246,10 @@ export const APICallsPage = () => {
   };
 
   const getMethodTag = (method: string) => {
-    const color = method === 'GET' ? 'blue' : 
-                 method === 'POST' ? 'green' : 
-                 method === 'PUT' ? 'orange' : 
-                 method === 'DELETE' ? 'red' : 'purple';
+    const color = method === 'GET' ? 'blue' :
+      method === 'POST' ? 'green' :
+        method === 'PUT' ? 'orange' :
+          method === 'DELETE' ? 'red' : 'purple';
     return <Tag color={color}>{method}</Tag>;
   };
 
@@ -278,9 +279,9 @@ export const APICallsPage = () => {
       key: "status",
       render: (blocked: boolean, record: MerchantAPIAccess) => (
         <div className="flex items-center">
-          <Badge 
-            status={blocked ? "error" : "success"} 
-            text={blocked ? "Blocked" : "Allowed"} 
+          <Badge
+            status={blocked ? "error" : "success"}
+            text={blocked ? "Blocked" : "Allowed"}
           />
           {record.recentCalls.length > 0 && (
             <span className="ml-2 text-gray-500 text-sm">
@@ -293,7 +294,7 @@ export const APICallsPage = () => {
     {
       title: "Recent Activity",
       key: "activity",
-      render: (_: any, record: MerchantAPIAccess) => (
+      render: (_: unknown, record: MerchantAPIAccess) => (
         <div>
           {record.recentCalls.length > 0 ? (
             <div className="flex items-center">
@@ -317,7 +318,7 @@ export const APICallsPage = () => {
     {
       title: "Action",
       key: "action",
-      render: (_: any, record: MerchantAPIAccess) => (
+      render: (_: unknown, record: MerchantAPIAccess) => (
         <Space size="middle">
           <Button
             type="link"
@@ -380,7 +381,7 @@ export const APICallsPage = () => {
     {
       title: "Action",
       key: "action",
-      render: (_: any, record: APICall) => (
+      render: (_: unknown, record: APICall) => (
         <Button
           type="link"
           icon={<EyeOutlined />}
@@ -481,9 +482,9 @@ export const APICallsPage = () => {
                 <Text code>{selectedRecord.endpoint}</Text>
               </Descriptions.Item>
               <Descriptions.Item label="Status">
-                <Badge 
-                  status={selectedRecord.blocked ? "error" : "success"} 
-                  text={selectedRecord.blocked ? "Blocked" : "Allowed"} 
+                <Badge
+                  status={selectedRecord.blocked ? "error" : "success"}
+                  text={selectedRecord.blocked ? "Blocked" : "Allowed"}
                 />
               </Descriptions.Item>
               <Descriptions.Item label="Last Called">
@@ -498,12 +499,11 @@ export const APICallsPage = () => {
             <div className="space-y-2">
               {selectedRecord.recentCalls.length > 0 ? (
                 selectedRecord.recentCalls.map(call => (
-                  <Card 
-                    key={call.id} 
+                  <Card
+                    key={call.id}
                     size="small"
-                    className={`cursor-pointer hover:bg-gray-50 ${
-                      selectedCall?.id === call.id ? 'bg-blue-50' : ''
-                    }`}
+                    className={`cursor-pointer hover:bg-gray-50 ${selectedCall?.id === call.id ? 'bg-blue-50' : ''
+                      }`}
                     onClick={() => showCallDetails(call)}
                   >
                     <div className="flex justify-between items-center">

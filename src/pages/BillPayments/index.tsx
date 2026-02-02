@@ -70,6 +70,7 @@ const BillPayments: React.FC = () => {
 
     const fetchAllDataForExport = async () => {
         try {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const result = await (dispatch as any)(
                 api.endpoints.getBillers.initiate({
                     page: 1,
@@ -81,6 +82,7 @@ const BillPayments: React.FC = () => {
                 })
             ).unwrap();
 
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             return (result as any)?.data.data || [];
         } catch (err) {
             console.error("Export fetch failed:", err);

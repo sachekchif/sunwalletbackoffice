@@ -5,10 +5,12 @@ import * as XLSX from 'xlsx';
 // Extend jsPDF with autoTable for TypeScript
 declare module 'jspdf' {
     interface jsPDF {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         autoTable: (options: any) => jsPDF;
     }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const exportToExcel = (data: any[], filename: string) => {
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();
@@ -16,6 +18,7 @@ export const exportToExcel = (data: any[], filename: string) => {
     XLSX.writeFile(workbook, `${filename}.xlsx`);
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const exportToPDF = (data: any[], filename: string, title: string, headers: string[][]) => {
     const doc = new jsPDF();
 
@@ -36,6 +39,7 @@ export const exportToPDF = (data: any[], filename: string, title: string, header
     doc.save(`${filename}.pdf`);
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const downloadReceipt = (data: any, type: 'transaction' | 'biller') => {
     const doc = new jsPDF();
     const primaryColor = [6, 92, 40]; // Suntrust Green (#065c28)

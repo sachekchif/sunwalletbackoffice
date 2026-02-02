@@ -82,14 +82,14 @@ const LoginPage = () => {
       };
 
       const result = await login(credentials).unwrap();
-      
+
       console.log("API Response:", result);
-      
+
       // Check if login was successful based on statuscode
       if (result.statuscode === "00") {
         // Login successful
         console.log("Login successful:", result);
-        
+
         // Store user data in sessionStorage
         const userData = {
           staffId: result.staffId,
@@ -100,13 +100,13 @@ const LoginPage = () => {
           status: result.status,
           email: formData.email
         };
-        
+
         sessionStorage.setItem('user', JSON.stringify(userData));
-        
+
         // Generate a simple token for session management
         const token = `auth-token-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
         sessionStorage.setItem('token', token);
-        
+
         // Store in localStorage if rememberMe is checked
         if (formData.rememberMe) {
           localStorage.setItem("user", JSON.stringify(userData));
@@ -116,7 +116,7 @@ const LoginPage = () => {
         // Show success state
         setLoginStatus("success");
         setStatusMessage("Login successful! Welcome " + result.staffName + ". Redirecting to dashboard...");
-        
+
         // Wait a moment to show success message, then redirect
         setTimeout(() => {
           navigate('/');
@@ -125,12 +125,13 @@ const LoginPage = () => {
         // Login failed based on statuscode
         throw new Error(result.statusmessage || "Login failed. Please try again.");
       }
-      
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       console.error("Login failed:", err);
-      
+
       let errorMessage = "Login failed. Please try again.";
-      
+
       if (err?.data?.statusmessage) {
         errorMessage = err.data.statusmessage;
       } else if (err?.data?.message) {
@@ -220,7 +221,7 @@ const LoginPage = () => {
     return (
       <div className="fixed inset-0 bg-black/20 bg-opacity-50 flex items-center justify-center z-50">
         <div className="bg-white p-8 rounded-2xl shadow-2xl flex flex-col items-center space-y-6 min-w-[350px] relative">
-          
+
           {config.showCloseButton && (
             <button
               onClick={closeModal}
@@ -230,25 +231,25 @@ const LoginPage = () => {
               <FaTimes className="w-5 h-5" />
             </button>
           )}
-          
+
           {config.icon}
-          
+
           <div className="text-center">
             <h3 className="text-xl font-semibold text-gray-800 mb-2">{config.title}</h3>
             <p className="text-gray-600 text-sm max-w-xs">{config.description}</p>
           </div>
-          
+
           {config.showProgress && (
             <div className="w-64 bg-gray-200 rounded-full h-2 overflow-hidden">
-              <div 
+              <div
                 className={`${config.progressColor} h-2 rounded-full animate-progress`}
                 style={{ animationDuration: '2s' }}
               />
             </div>
           )}
-          
-          
-          
+
+
+
           {loginStatus === "error" && (
             <div className="flex gap-3 mt-4">
               <button
@@ -276,7 +277,7 @@ const LoginPage = () => {
   return (
     <>
       {(isLoading || loginStatus !== "idle") && <Loader />}
-      
+
       <div className="min-h-screen right-side-login flex overflow-hidden bg-gradient-to-br from-emerald-600 to-green-700">
         <div className="w-full lg:w-[55%] bg-white flex items-center justify-center p-6 rounded-r-lg">
           <div className="max-w-xl w-full">
@@ -286,7 +287,7 @@ const LoginPage = () => {
                 Welcome Back, Please Login
               </h1>
               <p className="text-gray-600 text-sm">
-               Enter the correct login details in the fields below
+                Enter the correct login details in the fields below
               </p>
             </div>
 
@@ -305,24 +306,21 @@ const LoginPage = () => {
                     disabled={isLoading}
                   />
                   <label
-                    className={`absolute left-0 transition-all duration-300 ${
-                      isFocused.email || formData.email
-                        ? "-top-3.5 text-sm text-green-900 font-medium"
-                        : "top-3 text-gray-500 text-sm"
-                    } peer-focus:-top-3.5 peer-focus:text-xs peer-focus:text-green-900 peer-focus:font-medium`}
+                    className={`absolute left-0 transition-all duration-300 ${isFocused.email || formData.email
+                      ? "-top-3.5 text-sm text-green-900 font-medium"
+                      : "top-3 text-gray-500 text-sm"
+                      } peer-focus:-top-3.5 peer-focus:text-xs peer-focus:text-green-900 peer-focus:font-medium`}
                   >
                     Email Address
                   </label>
                   <FaEnvelope
-                    className={`absolute right-0 top-1/2 transform -translate-y-1/2 text-sm transition-all duration-300 ${
-                      isFocused.email ? "text-green-900" : "text-gray-400"
-                    }`}
+                    className={`absolute right-0 top-1/2 transform -translate-y-1/2 text-sm transition-all duration-300 ${isFocused.email ? "text-green-900" : "text-gray-400"
+                      }`}
                   />
                 </div>
                 <div
-                  className={`h-0.2 bg-gradient-to-r from-green-600 to-transparent transition-all duration-300 ${
-                    isFocused.email ? "w-full opacity-100" : "w-0 opacity-0"
-                  }`}
+                  className={`h-0.2 bg-gradient-to-r from-green-600 to-transparent transition-all duration-300 ${isFocused.email ? "w-full opacity-100" : "w-0 opacity-0"
+                    }`}
                 />
               </div>
 
@@ -340,11 +338,10 @@ const LoginPage = () => {
                     disabled={isLoading}
                   />
                   <label
-                    className={`absolute left-0 transition-all duration-300 ${
-                      isFocused.password || formData.password
-                        ? "-top-3.5 text-sm text-green-900 font-medium"
-                        : "top-3 text-gray-500 text-sm"
-                    } peer-focus:-top-3.5 peer-focus:text-xs peer-focus:text-green-900 peer-focus:font-medium`}
+                    className={`absolute left-0 transition-all duration-300 ${isFocused.password || formData.password
+                      ? "-top-3.5 text-sm text-green-900 font-medium"
+                      : "top-3 text-gray-500 text-sm"
+                      } peer-focus:-top-3.5 peer-focus:text-xs peer-focus:text-green-900 peer-focus:font-medium`}
                   >
                     Password
                   </label>
@@ -358,9 +355,8 @@ const LoginPage = () => {
                   </button>
                 </div>
                 <div
-                  className={`h-0.2 bg-gradient-to-r from-green-900 to-transparent transition-all duration-300 ${
-                    isFocused.password ? "w-full opacity-100" : "w-0 opacity-0"
-                  }`}
+                  className={`h-0.2 bg-gradient-to-r from-green-900 to-transparent transition-all duration-300 ${isFocused.password ? "w-full opacity-100" : "w-0 opacity-0"
+                    }`}
                 />
               </div>
 
@@ -369,10 +365,13 @@ const LoginPage = () => {
                 <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm flex items-start gap-2">
                   <FaExclamationTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                   <span>
-                    {'data' in apiError && (apiError.data as any)?.statusmessage || 
-                     'data' in apiError && (apiError.data as any)?.message || 
-                     'data' in apiError && (apiError.data as any)?.error || 
-                     "Login failed. Please try again."}
+                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                    {'data' in apiError && (apiError.data as any)?.statusmessage ||
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      'data' in apiError && (apiError.data as any)?.message ||
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      'data' in apiError && (apiError.data as any)?.error ||
+                      "Login failed. Please try again."}
                   </span>
                 </div>
               )}
@@ -394,11 +393,10 @@ const LoginPage = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className={`w-full bg-green-700 text-white font-semibold py-3 px-6 rounded-lg shadow-md transition-all duration-300 text-sm mt-6 flex items-center justify-center ${
-                  isLoading 
-                    ? 'opacity-70 cursor-not-allowed' 
-                    : 'hover:shadow-lg active:translate-y-0 hover:bg-green-800'
-                }`}
+                className={`w-full bg-green-700 text-white font-semibold py-3 px-6 rounded-lg shadow-md transition-all duration-300 text-sm mt-6 flex items-center justify-center ${isLoading
+                  ? 'opacity-70 cursor-not-allowed'
+                  : 'hover:shadow-lg active:translate-y-0 hover:bg-green-800'
+                  }`}
               >
                 {isLoading ? (
                   <>

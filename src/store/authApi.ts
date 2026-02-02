@@ -269,6 +269,7 @@ export const api = createApi({
         }
         return response
       },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       transformErrorResponse: (response: { status: number; data: any }) => {
         return {
           status: response.status,

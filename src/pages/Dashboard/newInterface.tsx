@@ -1,4 +1,4 @@
-// @ts-nocheck
+
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -27,7 +27,7 @@ import {
   CloseCircleOutlined,
   UserOutlined,
   ArrowRightOutlined,
-  FileExcelOutlined,
+
 } from "@ant-design/icons";
 import { FiActivity, FiBriefcase } from "react-icons/fi";
 import { useGetCompaniesQuery, api } from "../../store/authApi";
@@ -170,8 +170,8 @@ const AllMerchantsPage = () => {
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [sortBy, setSortBy] = useState<string>("parent_name");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [sortBy] = useState<string>("parent_name");
+  const [sortOrder] = useState<"asc" | "desc">("asc");
   const [isExporting, setIsExporting] = useState(false);
   const dispatch = useDispatch();
 
@@ -290,6 +290,7 @@ const AllMerchantsPage = () => {
   ];
 
   // Handle table changes (pagination)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleTableChange = (pagination: any) => {
     if (pagination.current !== page) {
       setPage(pagination.current);
@@ -338,6 +339,7 @@ const AllMerchantsPage = () => {
       }
 
       const filename = `merchants_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const excelData = data.map((item: any) => ({
         "Company Name": item.parent_name,
         "Account Number": item.collections_Account || "N/A",
@@ -460,7 +462,8 @@ const AllMerchantsPage = () => {
       {isError && !isLoading && (
         <Alert
           message="Error Loading Companies"
-          description={error?.data?.statusMessage || "Unable to load companies data. Please try again."}
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          description={(error as any)?.data?.statusMessage || "Unable to load companies data. Please try again."}
           type="error"
           showIcon
           action={
