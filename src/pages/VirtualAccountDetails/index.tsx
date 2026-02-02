@@ -46,6 +46,7 @@ import {
 import type { Customer, Transaction } from "../../store/authApi";
 import { useDispatch } from "react-redux";
 import { exportToExcel } from "../../Utils/exportUtils";
+import { copyToClipboard } from "../../Utils/clipboardUtils";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { BiMoney } from "react-icons/bi";
@@ -205,9 +206,16 @@ const VirtualAccountDetails = () => {
     }
   };
 
-  const handleCopyToClipboard = (text: string, messageText: string) => {
-    navigator.clipboard.writeText(text);
-    message.success(`${messageText} copied to clipboard!`);
+  const handleCopyToClipboard = async (
+    text: string,
+    messageText: string = "Text",
+  ) => {
+    const success = await copyToClipboard(text);
+    if (success) {
+      message.success(`${messageText} copied to clipboard!`);
+    } else {
+      message.error(`Failed to copy ${messageText}`);
+    }
   };
 
   const handleRefresh = () => {
@@ -275,7 +283,7 @@ const VirtualAccountDetails = () => {
       Sender: item.originator_account_name,
       Receiver: item.beneficiary_account_name,
     }));
-    exportToExcel(excelData, filename);
+    await exportToExcel(excelData, filename);
     message.success("Export successful");
   };
 

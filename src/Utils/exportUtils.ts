@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import "jspdf-autotable";
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 
 // Extend jsPDF with autoTable for TypeScript
 declare module "jspdf" {
@@ -11,11 +11,37 @@ declare module "jspdf" {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const exportToExcel = (data: any[], filename: string) => {
-  const worksheet = XLSX.utils.json_to_sheet(data);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Sheet1");
-  XLSX.writeFile(workbook, `${filename}.xlsx`);
+export const exportToExcel = async (data: any[], filename: string) => {
+  if (!data || data.length === 0) return;
+
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet("Sheet1");
+
+  // Add keys as header row
+  const headers = Object.keys(data[0]);
+  const headerRow = worksheet.addRow(headers);
+
+  // Style header row (optional but nice match to previous look)
+  headerRow.font = { bold: true };
+
+  // Add data rows
+  data.forEach((item) => {
+    worksheet.addRow(Object.values(item));
+  });
+
+  // Generate buffer
+  const buffer = await workbook.xlsx.writeBuffer();
+
+  // Trigger download
+  const blob = new Blob([buffer], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${filename}.xlsx`;
+  anchor.click();
+  window.URL.revokeObjectURL(url);
 };
 
 export const exportToPDF = (

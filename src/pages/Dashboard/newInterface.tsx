@@ -368,7 +368,7 @@ const AllMerchantsPage = () => {
             : "Unknown",
       }));
 
-      exportToExcel(excelData, filename);
+      await exportToExcel(excelData, filename);
       message.success("Excel export successful");
     } catch (err) {
       console.error("Export failed:", err);

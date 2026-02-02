@@ -29,6 +29,7 @@ import dayjs from "dayjs";
 import { useGetBillersQuery, api } from "../../store/authApi";
 import { useDispatch } from "react-redux";
 import { exportToExcel, downloadReceipt } from "../../Utils/exportUtils";
+import { copyToClipboard } from "../../Utils/clipboardUtils";
 import type { Biller } from "../../store/authApi";
 
 const BillPayments: React.FC = () => {
@@ -134,9 +135,16 @@ const BillPayments: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
-  const handleCopyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    message.success(`${label} copied to clipboard`);
+  const handleCopyToClipboard = async (
+    text: string,
+    messageText: string = "Text",
+  ) => {
+    const success = await copyToClipboard(text);
+    if (success) {
+      message.success(`${messageText} copied to clipboard!`);
+    } else {
+      message.error(`Failed to copy ${messageText}`);
+    }
   };
 
   const applyFilters = () => {

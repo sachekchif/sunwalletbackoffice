@@ -41,6 +41,7 @@ import { useGetCustomersQuery, api } from "../../store/authApi";
 import type { Customer } from "../../store/authApi";
 import { useDispatch } from "react-redux";
 import { exportToExcel } from "../../Utils/exportUtils";
+import { copyToClipboard } from "../../Utils/clipboardUtils";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 
@@ -149,9 +150,16 @@ const Customers = () => {
     );
   };
 
-  const handleCopyToClipboard = (text: string, messageText: string) => {
-    navigator.clipboard.writeText(text);
-    message.success(`${messageText} copied to clipboard!`);
+  const handleCopyToClipboard = async (
+    text: string,
+    messageText: string = "Text",
+  ) => {
+    const success = await copyToClipboard(text);
+    if (success) {
+      message.success(`${messageText} copied to clipboard!`);
+    } else {
+      message.error(`Failed to copy ${messageText}`);
+    }
   };
 
   const handleViewCustomerDetails = (customer: Customer) => {
@@ -245,7 +253,7 @@ const Customers = () => {
       Status: item.status,
       Created: dayjs(item.date_created).format("MMM DD, YYYY"),
     }));
-    exportToExcel(excelData, filename);
+    await exportToExcel(excelData, filename);
     message.success("Export successful");
   };
 

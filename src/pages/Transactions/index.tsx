@@ -42,6 +42,7 @@ import {
 import type { Transaction } from "../../store/authApi";
 import { useDispatch } from "react-redux";
 import { exportToExcel, downloadReceipt } from "../../Utils/exportUtils";
+import { copyToClipboard } from "../../Utils/clipboardUtils";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 
@@ -183,9 +184,13 @@ const AllTransactions = () => {
     );
   };
 
-  const handleCopyToClipboard = (text: string, messageText: string) => {
-    navigator.clipboard.writeText(text);
-    message.success(`${messageText} copied to clipboard!`);
+  const handleCopyToClipboard = async (text: string, messageText: string) => {
+    const success = await copyToClipboard(text);
+    if (success) {
+      message.success(`${messageText} copied to clipboard!`);
+    } else {
+      message.error(`Failed to copy ${messageText}`);
+    }
   };
 
   const handleViewTransaction = (transaction: Transaction) => {
@@ -306,7 +311,7 @@ const AllTransactions = () => {
       "Session ID": item.sessionId,
       Description: item.narration,
     }));
-    exportToExcel(excelData, filename);
+    await exportToExcel(excelData, filename);
     message.success("Export successful");
   };
 
@@ -974,34 +979,6 @@ const AllTransactions = () => {
                   <div className="text-xs text-gray-500 mb-1 flex items-center gap-1">
                     <UserOutlined size={12} /> SENDER
                   </div>
-                  {selectedTransaction.transaction_type === "Debit" ? (
-                    <>
-                      <div className="font-semibold text-sm">SunTrust Bank</div>
-                      <div className="text-xs text-gray-400 mt-1">
-                        SunTrust Bank
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      {/* CREDIT Transaction: Show Originator Bank, hide personal info */}
-                      <div className="font-semibold text-sm">
-                        {selectedTransaction?.originator_bank_name ||
-                          selectedTransaction?.originator_bank ||
-                          "Unknown Bank"}
-                      </div>
-                      <div className="text-xs text-gray-400 mt-1">
-                        {selectedTransaction?.originator_bank_name ||
-                          selectedTransaction?.originator_bank ||
-                          "Unknown Bank"}
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                <div className="p-4 bg-gray-50 rounded-lg">
-                  <div className="text-xs text-gray-500 mb-1 flex items-center gap-1">
-                    <UserOutlined size={12} /> SENDER
-                  </div>
                   <div className="font-semibold text-sm">
                     {selectedTransaction?.originator_account_name ||
                       "Unknown Sender"}
@@ -1021,10 +998,18 @@ const AllTransactions = () => {
                     {selectedTransaction?.beneficiary_account_name ||
                       "Unknown Receiver"}
                   </div>
-                  {selectedTransaction.transaction_type === "Credit" && (
+                  {selectedTransaction.transaction_type === "Credit" ? (
                     <div className="text-xs text-gray-400 mt-1">
                       SunTrust Bank
                     </div>
+                  ) : selectedTransaction.transaction_type === "Debit" ? (
+                    <div className="text-xs text-gray-400 mt-1">
+                      {selectedTransaction?.beneficiary_bank_name ||
+                        selectedTransaction?.beneficiary_bank ||
+                        "Unknown Bank"}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-gray-400 mt-1">N/A</div>
                   )}
                 </div>
               </div>
