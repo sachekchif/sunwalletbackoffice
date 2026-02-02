@@ -822,20 +822,48 @@ const AllTransactions = () => {
                   <div className="text-xs text-gray-500 mb-1 flex items-center gap-1">
                     <UserOutlined size={12} /> SENDER
                   </div>
-                  <div className="font-semibold text-sm">{selectedTransaction.originator_account_name}</div>
-                  <div className="text-xs font-mono text-gray-500 mt-1">{selectedTransaction.originator_account_number}</div>
-                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                  <div className="text-xs text-gray-400 mt-1">{(selectedTransaction as any)?.originator_bank || "Suntrust Bank"}</div>
+                  {selectedTransaction.transaction_type === "Debit" ? (
+                    <>
+                      <div className="font-semibold text-sm">SunTrust Bank</div>
+                      <div className="text-xs text-gray-400 mt-1">SunTrust Bank</div>
+                    </>
+                  ) : (
+                    <>
+                      {/* CREDIT Transaction: Show Originator Bank, hide personal info */}
+                      <div className="font-semibold text-sm">
+                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                        {(selectedTransaction as any)?.originator_bank_name || (selectedTransaction as any)?.originator_bank || "Unknown Bank"}
+                      </div>
+                      <div className="text-xs text-gray-400 mt-1">
+                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                        {(selectedTransaction as any)?.originator_bank_name || (selectedTransaction as any)?.originator_bank || "Unknown Bank"}
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 <div className="p-4 bg-gray-50 rounded-lg">
                   <div className="text-xs text-gray-500 mb-1 flex items-center gap-1">
                     <UserOutlined size={12} /> RECEIVER
                   </div>
-                  <div className="font-semibold text-sm">{selectedTransaction.beneficiary_account_name}</div>
-                  <div className="text-xs font-mono text-gray-500 mt-1">{selectedTransaction.beneficiary_account_number}</div>
-                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                  <div className="text-xs text-gray-400 mt-1">{(selectedTransaction as any)?.beneficiary_bank || "Local Bank"}</div>
+                  {selectedTransaction.transaction_type === "Debit" ? (
+                    <>
+                      {/* DEBIT Transaction: Show Beneficiary Bank, hide personal info */}
+                      <div className="font-semibold text-sm">
+                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                        {(selectedTransaction as any)?.beneficiary_bank_name || (selectedTransaction as any)?.beneficiary_bank || "Beneficiary Bank"}
+                      </div>
+                      <div className="text-xs text-gray-400 mt-1">
+                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                        {(selectedTransaction as any)?.beneficiary_bank_name || (selectedTransaction as any)?.beneficiary_bank || "Beneficiary Bank"}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="font-semibold text-sm">SunTrust Bank</div>
+                      <div className="text-xs text-gray-400 mt-1">SunTrust Bank</div>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -844,12 +872,32 @@ const AllTransactions = () => {
               {/* Additional Details */}
               <Descriptions title="Additional Info" column={1} size="small" bordered>
                 {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                <Descriptions.Item label="Originator Bank">{(selectedTransaction as any)?.originator_bank || 'N/A'}</Descriptions.Item>
-                <Descriptions.Item label="Originator Name">{selectedTransaction.originator_account_name}</Descriptions.Item>
-                <Descriptions.Item label="Beneficiary Account">{selectedTransaction.beneficiary_account_number}</Descriptions.Item>
                 {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                <Descriptions.Item label="Beneficiary Bank">{(selectedTransaction as any)?.beneficiary_bank || 'N/A'}</Descriptions.Item>
-                <Descriptions.Item label="Beneficiary Name">{selectedTransaction.beneficiary_account_name}</Descriptions.Item>
+                <Descriptions.Item label="Originator Bank">
+                  {selectedTransaction.transaction_type === "Debit"
+                    ? "SunTrust Bank"
+                    : (selectedTransaction as any)?.originator_bank_name || (selectedTransaction as any)?.originator_bank || 'N/A'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Originator Name">
+                  {selectedTransaction.transaction_type === "Debit"
+                    ? "SunTrust Bank"
+                    : (selectedTransaction as any)?.originator_bank_name || (selectedTransaction as any)?.originator_bank || 'External Sender'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Beneficiary Account">
+                  {/* Hide account number for privacy as requested */}
+                  ******
+                </Descriptions.Item>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                <Descriptions.Item label="Beneficiary Bank">
+                  {selectedTransaction.transaction_type === "Debit"
+                    ? (selectedTransaction as any)?.beneficiary_bank_name || (selectedTransaction as any)?.beneficiary_bank || 'N/A'
+                    : "SunTrust Bank"}
+                </Descriptions.Item>
+                <Descriptions.Item label="Beneficiary Name">
+                  {selectedTransaction.transaction_type === "Debit"
+                    ? (selectedTransaction as any)?.beneficiary_bank_name || (selectedTransaction as any)?.beneficiary_bank || 'External Receiver'
+                    : "SunTrust Bank"}
+                </Descriptions.Item>
                 <Descriptions.Item label="Amount">
                   <Tag color={selectedTransaction.transaction_type === "Credit" ? "green" : "red"}>
                     ₦{selectedTransaction.amount.toLocaleString()}
