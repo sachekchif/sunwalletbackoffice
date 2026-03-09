@@ -29,6 +29,7 @@ const VirtualAccountDetails = preloadComponent(
 const Transactions = preloadComponent(() => import("../pages/Transactions"));
 const Customers = preloadComponent(() => import("../pages/Customers"));
 const BillPayments = preloadComponent(() => import("../pages/BillPayments"));
+const Profile = preloadComponent(() => import("../pages/Profile"));
 const NotFoundPage = preloadComponent(() => import("../pages/NotFoundPage"));
 
 export const routeConfig = [
@@ -123,6 +124,14 @@ export const routeConfig = [
           section: "main",
         },
       },
+      {
+        path: "/profile",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <Profile.LazyComponent />
+          </Suspense>
+        ),
+      },
 
       // {
       //   path: '/logs',
@@ -181,6 +190,7 @@ export const ROUTES = {
   BILL_PAYMENTS: "/bill-payments",
   LOGS: "/logs",
   SETTINGS: "/settings",
+  PROFILE: "/profile",
 };
 
 export interface SidebarItem {

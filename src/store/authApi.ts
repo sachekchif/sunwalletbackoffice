@@ -25,6 +25,7 @@ export interface Company {
   collections_Account: string | null;
   parent_name: string;
   isAgent: boolean | null;
+  customerCount: number;
   email?: string;
   phone?: string;
   address?: string;
@@ -113,6 +114,7 @@ export interface CustomersRequest {
   phone_number?: string;
   account_status?: string;
   tier?: string;
+  business_Name?: string;
 }
 
 // Transaction Types
@@ -132,6 +134,7 @@ export interface Transaction {
   sessionId: string;
   parentId: string;
   activityType: string;
+  notificationStatus?: string;
   // Optional fields for UI details
   originator_bank?: string;
   originator_bank_name?: string;
@@ -163,8 +166,8 @@ export interface TransactionsRequest {
   sortOrder?: "asc" | "desc";
   transaction_type?: "Credit" | "Debit";
   status?: string;
-  start_date?: string;
-  end_date?: string;
+  fromDate?: string;
+  toDate?: string;
   search?: string;
   session_id?: string;
 }
@@ -188,8 +191,8 @@ export interface AllTransactionsRequest {
   sortOrder?: "asc" | "desc";
   transaction_type?: "Credit" | "Debit";
   status?: string;
-  start_date?: string;
-  end_date?: string;
+  fromDate?: string;
+  toDate?: string;
   search?: string;
   session_id?: string;
   originator_account_number?: string;
@@ -231,11 +234,14 @@ export interface BillersResponse {
 export interface BillersRequest {
   page?: number;
   pageSize?: number;
+  sortBy?: string;
   sortOrder?: "asc" | "desc";
   billerType?: string;
   status?: string;
   customer_id?: string;
   payment_reference?: string;
+  fromDate?: string;
+  toDate?: string;
 }
 
 // Create API
@@ -337,6 +343,7 @@ export const api = createApi({
           phone_number,
           account_status,
           tier,
+          business_Name,
         } = params;
 
         const queryParams = new URLSearchParams();
@@ -355,6 +362,7 @@ export const api = createApi({
         if (account_status)
           queryParams.append("account_status", account_status);
         if (tier) queryParams.append("tier", tier);
+        if (business_Name) queryParams.append("business_Name", business_Name);
 
         const url = `customers?${queryParams.toString()}`;
         console.log("Customers API URL:", url);
@@ -366,12 +374,12 @@ export const api = createApi({
       providesTags: (result) =>
         result
           ? [
-              ...result.data.data.map(({ id }) => ({
-                type: "Customers" as const,
-                id,
-              })),
-              { type: "Customers", id: "LIST" },
-            ]
+            ...result.data.data.map(({ id }) => ({
+              type: "Customers" as const,
+              id,
+            })),
+            { type: "Customers", id: "LIST" },
+          ]
           : [{ type: "Customers", id: "LIST" }],
     }),
 
@@ -387,8 +395,8 @@ export const api = createApi({
           sortOrder = "desc",
           transaction_type,
           status,
-          start_date,
-          end_date,
+          fromDate,
+          toDate,
           search,
         } = params;
 
@@ -403,8 +411,8 @@ export const api = createApi({
         if (transaction_type)
           queryParams.append("transaction_type", transaction_type);
         if (status) queryParams.append("status", status);
-        if (start_date) queryParams.append("start_date", start_date);
-        if (end_date) queryParams.append("end_date", end_date);
+        if (fromDate) queryParams.append("fromDate", fromDate);
+        if (toDate) queryParams.append("toDate", toDate);
         if (search) queryParams.append("search", search);
         if (params.session_id)
           queryParams.append("session_id", params.session_id);
@@ -419,12 +427,12 @@ export const api = createApi({
       providesTags: (result) =>
         result
           ? [
-              ...result.data.data.map(({ id }) => ({
-                type: "Transactions" as const,
-                id,
-              })),
-              { type: "Transactions", id: "LIST" },
-            ]
+            ...result.data.data.map(({ id }) => ({
+              type: "Transactions" as const,
+              id,
+            })),
+            { type: "Transactions", id: "LIST" },
+          ]
           : [{ type: "Transactions", id: "LIST" }],
     }),
     // Get all transactions with comprehensive filtering
@@ -443,8 +451,8 @@ export const api = createApi({
           sortOrder = "desc",
           transaction_type,
           status,
-          start_date,
-          end_date,
+          fromDate,
+          toDate,
           search,
           originator_account_number,
           beneficiary_account_number,
@@ -465,8 +473,8 @@ export const api = createApi({
         if (transaction_type)
           queryParams.append("transaction_type", transaction_type);
         if (status) queryParams.append("status", status);
-        if (start_date) queryParams.append("start_date", start_date);
-        if (end_date) queryParams.append("end_date", end_date);
+        if (fromDate) queryParams.append("fromDate", fromDate);
+        if (toDate) queryParams.append("toDate", toDate);
         if (search) queryParams.append("search", search);
         if (params.session_id)
           queryParams.append("session_id", params.session_id);
@@ -495,12 +503,12 @@ export const api = createApi({
       providesTags: (result) =>
         result
           ? [
-              ...result.data.data.map(({ id }) => ({
-                type: "Transactions" as const,
-                id,
-              })),
-              { type: "Transactions", id: "ALL_LIST" },
-            ]
+            ...result.data.data.map(({ id }) => ({
+              type: "Transactions" as const,
+              id,
+            })),
+            { type: "Transactions", id: "ALL_LIST" },
+          ]
           : [{ type: "Transactions", id: "ALL_LIST" }],
     }),
 
@@ -510,6 +518,7 @@ export const api = createApi({
         const {
           page = 1,
           pageSize = 10,
+          sortBy,
           sortOrder = "desc",
           billerType,
           status,
@@ -519,6 +528,7 @@ export const api = createApi({
         const queryParams = new URLSearchParams();
         queryParams.append("page", page.toString());
         queryParams.append("pageSize", pageSize.toString());
+        if (sortBy) queryParams.append("sortBy", sortBy);
         queryParams.append("sortOrder", sortOrder);
 
         if (billerType) queryParams.append("billerType", billerType);
@@ -526,6 +536,8 @@ export const api = createApi({
         if (customer_id) queryParams.append("customer_id", customer_id);
         if (params.payment_reference)
           queryParams.append("payment_reference", params.payment_reference);
+        if (params.fromDate) queryParams.append("fromDate", params.fromDate);
+        if (params.toDate) queryParams.append("toDate", params.toDate);
 
         return {
           url: `billers?${queryParams.toString()}`,
@@ -535,13 +547,25 @@ export const api = createApi({
       providesTags: (result) =>
         result
           ? [
-              ...result.data.data.map(({ id }) => ({
-                type: "Billers" as const,
-                id,
-              })),
-              { type: "Billers", id: "LIST" },
-            ]
+            ...result.data.data.map(({ id }) => ({
+              type: "Billers" as const,
+              id,
+            })),
+            { type: "Billers", id: "LIST" },
+          ]
           : [{ type: "Billers", id: "LIST" }],
+    }),
+
+    resendNotification: builder.mutation<
+      { statusCode: string; statusMessage: string },
+      { staffId: string; transactionId: string }
+    >({
+      query: (body) => ({
+        url: "transactions/resend-notification",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Transactions"],
     }),
   }),
 });
@@ -554,4 +578,5 @@ export const {
   useGetTransactionsQuery,
   useGetAllTransactionsQuery,
   useGetBillersQuery,
+  useResendNotificationMutation,
 } = api;

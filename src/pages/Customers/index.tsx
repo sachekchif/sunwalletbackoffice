@@ -70,6 +70,11 @@ const Customers = () => {
     account_number: undefined,
   });
 
+  const [sortConfig, setSortConfig] = useState({
+    sortBy: undefined as string | undefined,
+    sortOrder: "desc" as "asc" | "desc",
+  });
+
   const [isExporting, setIsExporting] = useState(false);
   const dispatch = useDispatch();
 
@@ -82,7 +87,8 @@ const Customers = () => {
   } = useGetCustomersQuery({
     page: currentPage,
     pageSize: pageSize,
-    sortOrder: "desc",
+    sortBy: sortConfig.sortBy,
+    sortOrder: sortConfig.sortOrder,
     ...(appliedFilters.account_number && {
       account_number: appliedFilters.account_number,
     }),
@@ -183,9 +189,21 @@ const Customers = () => {
   };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleTableChange = (pagination: any) => {
+  const handleTableChange = (pagination: any, _filters: any, sorter: any) => {
     setCurrentPage(pagination.current);
     setPageSize(pagination.pageSize);
+
+    if (sorter.field) {
+      setSortConfig({
+        sortBy: sorter.field,
+        sortOrder: sorter.order === "ascend" ? "asc" : "desc",
+      });
+    } else {
+      setSortConfig({
+        sortBy: undefined,
+        sortOrder: "desc",
+      });
+    }
   };
 
   const applyFilters = () => {
@@ -219,7 +237,8 @@ const Customers = () => {
         api.endpoints.getCustomers.initiate({
           page: 1,
           pageSize: totalCustomers || 100,
-          sortOrder: "desc",
+          sortBy: sortConfig.sortBy,
+          sortOrder: sortConfig.sortOrder,
           ...(appliedFilters.account_number && {
             account_number: appliedFilters.account_number,
           }),
@@ -346,7 +365,7 @@ const Customers = () => {
       key: "tier",
       width: 80,
       render: (tier) => getTierTag(tier),
-      sorter: (a, b) => a.tier - b.tier,
+      sorter: true,
     },
     {
       title: "Status",
@@ -363,8 +382,7 @@ const Customers = () => {
       render: (date) => (
         <div className="text-sm">{dayjs(date).format("MMM DD, YYYY")}</div>
       ),
-      sorter: (a, b) =>
-        dayjs(a.date_created).unix() - dayjs(b.date_created).unix(),
+      sorter: true,
     },
     {
       title: "Actions",

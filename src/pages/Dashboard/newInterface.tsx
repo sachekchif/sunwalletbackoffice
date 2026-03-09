@@ -21,13 +21,10 @@ import {
   EyeOutlined,
   ExportOutlined,
   ReloadOutlined,
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  CloseCircleOutlined,
   UserOutlined,
   ArrowRightOutlined,
 } from "@ant-design/icons";
-import { FiActivity, FiBriefcase } from "react-icons/fi";
+import { FiActivity } from "react-icons/fi";
 import { useGetCompaniesQuery, api } from "../../store/authApi";
 import { useDispatch } from "react-redux";
 import { exportToExcel } from "../../Utils/exportUtils";
@@ -49,38 +46,7 @@ const CompanyDetailsDrawer: React.FC<CompanyDetailsDrawerProps> = ({
 }) => {
   if (!company) return null;
 
-  const getStatusColor = (isAgent: boolean | null) => {
-    switch (isAgent) {
-      case true:
-        return "green";
-      case false:
-        return "red";
-      default:
-        return "orange";
-    }
-  };
 
-  const getStatusIcon = (isAgent: boolean | null) => {
-    switch (isAgent) {
-      case true:
-        return <CheckCircleOutlined />;
-      case false:
-        return <CloseCircleOutlined />;
-      default:
-        return <ClockCircleOutlined />;
-    }
-  };
-
-  const getStatusText = (isAgent: boolean | null) => {
-    switch (isAgent) {
-      case true:
-        return "Active Agent";
-      case false:
-        return "Non-Agent";
-      default:
-        return "Status Unknown";
-    }
-  };
 
   return (
     <Drawer
@@ -113,48 +79,16 @@ const CompanyDetailsDrawer: React.FC<CompanyDetailsDrawerProps> = ({
               Account Number: {company.collections_Account || "N/A"}
             </div>
             <Tag
-              color={getStatusColor(company.isAgent)}
-              icon={getStatusIcon(company.isAgent)}
+              color={company.customerCount > 0 ? "blue" : "default"}
+              icon={<UserOutlined />}
               className="mt-2"
             >
-              {getStatusText(company.isAgent)}
+              {company.customerCount} Customers
             </Tag>
           </div>
         </div>
 
-        {/* Agent Status Details */}
-        <Card
-          size="small"
-          title="Agent Status"
-          extra={<FiBriefcase className="text-blue-500" />}
-        >
-          <div className="space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="text-sm">Agent Type</span>
-              <Tag
-                color={
-                  company.isAgent
-                    ? "green"
-                    : company.isAgent === false
-                      ? "red"
-                      : "orange"
-                }
-              >
-                {company.isAgent
-                  ? "Agent"
-                  : company.isAgent === false
-                    ? "Non-Agent"
-                    : "Unknown"}
-              </Tag>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm">Collections Account</span>
-              <span className="text-sm font-medium">
-                {company.collections_Account ? "Active" : "Not Set"}
-              </span>
-            </div>
-          </div>
-        </Card>
+
 
         {/* Activity Stats */}
         <Card
@@ -163,6 +97,10 @@ const CompanyDetailsDrawer: React.FC<CompanyDetailsDrawerProps> = ({
           extra={<FiActivity className="text-purple-500" />}
         >
           <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <span className="text-sm">Total Customers</span>
+              <span className="text-sm font-medium">{company.customerCount}</span>
+            </div>
             <div className="flex justify-between items-center">
               <span className="text-sm">Parent Company</span>
               <span className="text-sm font-medium">{company.parent_name}</span>
@@ -188,8 +126,8 @@ const AllMerchantsPage = () => {
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [sortBy] = useState<string>("parent_name");
-  const [sortOrder] = useState<"asc" | "desc">("asc");
+  const [sortBy, setSortBy] = useState<string | undefined>("parent_name");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [isExporting, setIsExporting] = useState(false);
   const dispatch = useDispatch();
 
@@ -231,27 +169,7 @@ const AllMerchantsPage = () => {
     }
   };
 
-  const getStatusTag = (isAgent: boolean | null) => {
-    if (isAgent === true) {
-      return (
-        <Tag icon={<CheckCircleOutlined />} color="success">
-          Agent
-        </Tag>
-      );
-    } else if (isAgent === false) {
-      return (
-        <Tag icon={<CloseCircleOutlined />} color="error">
-          Non-Agent
-        </Tag>
-      );
-    } else {
-      return (
-        <Tag icon={<ClockCircleOutlined />} color="warning">
-          Unknown
-        </Tag>
-      );
-    }
-  };
+
 
   const columns: ColumnsType<Company> = [
     {
@@ -260,28 +178,19 @@ const AllMerchantsPage = () => {
       key: "parent_name",
       width: 200,
       render: (name) => <div className="font-medium">{name}</div>,
+      sorter: true,
     },
     {
-      title: "Account Number",
-      dataIndex: "collections_Account",
-      key: "collections_Account",
+      title: "Customer Count",
+      dataIndex: "customerCount",
+      key: "customerCount",
       width: 150,
-      render: (account) => (
-        <div>
-          {account ? (
-            <div className="font-mono text-sm">{account}</div>
-          ) : (
-            <span className="text-gray-400">N/A</span>
-          )}
-        </div>
+      render: (count) => (
+        <Tag color="blue" className="font-medium">
+          {count?.toLocaleString() || 0}
+        </Tag>
       ),
-    },
-    {
-      title: "Agent Status",
-      dataIndex: "isAgent",
-      key: "isAgent",
-      width: 120,
-      render: (isAgent) => getStatusTag(isAgent),
+      sorter: (a, b) => a.customerCount - b.customerCount,
     },
     {
       title: "Actions",
@@ -305,14 +214,22 @@ const AllMerchantsPage = () => {
     },
   ];
 
-  // Handle table changes (pagination)
+  // Handle table changes (pagination and sorting)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleTableChange = (pagination: any) => {
+  const handleTableChange = (pagination: any, _filters: any, sorter: any) => {
     if (pagination.current !== page) {
       setPage(pagination.current);
     }
     if (pagination.pageSize !== pageSize) {
       setPageSize(pagination.pageSize);
+    }
+
+    if (sorter.field) {
+      setSortBy(sorter.field);
+      setSortOrder(sorter.order === "ascend" ? "asc" : "desc");
+    } else {
+      setSortBy(undefined);
+      setSortOrder("desc");
     }
   };
 
@@ -360,12 +277,7 @@ const AllMerchantsPage = () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const excelData = data.map((item: any) => ({
         "Company Name": item.parent_name,
-        "Account Number": item.collections_Account || "N/A",
-        "Agent Status": item.isAgent
-          ? "Agent"
-          : item.isAgent === false
-            ? "Non-Agent"
-            : "Unknown",
+        "Customer Count": item.customerCount || 0,
       }));
 
       await exportToExcel(excelData, filename);

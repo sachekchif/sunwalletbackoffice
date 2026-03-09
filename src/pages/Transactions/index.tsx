@@ -18,6 +18,7 @@ import {
   Divider,
   DatePicker,
   Drawer,
+  Dropdown,
 } from "antd";
 import {
   FilterOutlined,
@@ -33,15 +34,17 @@ import {
   ExportOutlined,
   CalendarOutlined,
   DownloadOutlined,
+  DownOutlined,
 } from "@ant-design/icons";
 import {
   useGetAllTransactionsQuery,
   useGetCustomersQuery,
+  useResendNotificationMutation,
   api,
 } from "../../store/authApi";
 import type { Transaction } from "../../store/authApi";
 import { useDispatch } from "react-redux";
-import { exportToExcel, downloadReceipt } from "../../Utils/exportUtils";
+import { exportToExcel, exportToCSV, downloadReceipt } from "../../Utils/exportUtils";
 import { copyToClipboard } from "../../Utils/clipboardUtils";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
@@ -56,8 +59,13 @@ interface FilterState {
   originator_account_number: string;
   beneficiary_account_number: string;
   session_id: string;
-  start_date: string;
-  end_date: string;
+  fromDate: string;
+  toDate: string;
+}
+
+interface SortConfig {
+  sortBy: string | undefined;
+  sortOrder: "asc" | "desc" | undefined;
 }
 
 const AllTransactions = () => {
@@ -83,8 +91,13 @@ const AllTransactions = () => {
     originator_account_number: "",
     beneficiary_account_number: "",
     session_id: "",
-    start_date: dayjs().startOf("day").format("YYYY-MM-DD"),
-    end_date: dayjs().endOf("day").format("YYYY-MM-DD"),
+    fromDate: dayjs().startOf("day").format("YYYY-MM-DD"),
+    toDate: dayjs().endOf("day").format("YYYY-MM-DD"),
+  });
+
+  const [sortConfig, setSortConfig] = useState<SortConfig>({
+    sortBy: undefined,
+    sortOrder: "desc",
   });
 
   const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs] | null>(
@@ -92,7 +105,10 @@ const AllTransactions = () => {
   );
 
   const [isExporting, setIsExporting] = useState(false);
+  const [resendingId, setResendingId] = useState<string | null>(null);
   const dispatch = useDispatch();
+
+  const [resendNotification] = useResendNotificationMutation();
 
   // Transaction Drawer States
   const [transactionDrawerVisible, setTransactionDrawerVisible] =
@@ -109,13 +125,14 @@ const AllTransactions = () => {
   } = useGetAllTransactionsQuery({
     page: currentPage,
     pageSize: pageSize,
-    sortOrder: "desc",
-    start_date: appliedFilters.start_date,
-    end_date: appliedFilters.end_date,
+    sortBy: sortConfig.sortBy,
+    sortOrder: sortConfig.sortOrder,
+    fromDate: appliedFilters.fromDate,
+    toDate: appliedFilters.toDate,
     ...(appliedFilters.customer_id &&
       appliedFilters.customer_id !== "all" && {
-        customer_id: appliedFilters.customer_id,
-      }),
+      customer_id: appliedFilters.customer_id,
+    }),
     ...(appliedFilters.status &&
       appliedFilters.status !== "all" && { status: appliedFilters.status }),
     ...(appliedFilters.transaction_type && {
@@ -151,12 +168,16 @@ const AllTransactions = () => {
   // const failedTransactions = transactions.filter(t => t.status === 'failed').length;
 
   const getTransactionStatusTag = (status: string) => {
-    switch (status?.toLowerCase()) {
+    const normalizedStatus = status?.toLowerCase();
+    switch (normalizedStatus) {
       case "completed":
+      case "successful":
       case "wallettreated":
+      case "walletcompleted":
+      case "operation successful":
         return (
           <Tag icon={<CheckCircleOutlined />} color="green">
-            Completed
+            {status}
           </Tag>
         );
       case "pending":
@@ -203,16 +224,62 @@ const AllTransactions = () => {
     message.success("Transactions refreshed!");
   };
 
+  const handleResendNotification = async (transaction: Transaction) => {
+    const userData = JSON.parse(sessionStorage.getItem("user") || "{}");
+    const staffId = userData.staffId;
+
+    if (!staffId) {
+      message.error("Staff ID not found. Please log in again.");
+      return;
+    }
+
+    setResendingId(transaction.transaction_id);
+    try {
+      const response = await resendNotification({
+        staffId,
+        transactionId: transaction.transaction_id,
+      }).unwrap();
+
+      if (response.statusCode === "00" || response.statusCode === "200") {
+        message.success(response.statusMessage || "Notification resent successfully");
+      } else {
+        message.error(response.statusMessage || "Failed to resend notification");
+      }
+    } catch (err: any) {
+      message.error(err?.data?.statusmessage || "An error occurred while resending notification");
+    } finally {
+      setResendingId(null);
+    }
+  };
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleTableChange = (pagination: any) => {
+  const handleTableChange = (pagination: any, _filters: any, sorter: any) => {
     setCurrentPage(pagination.current);
     setPageSize(pagination.pageSize);
+
+    if (sorter.field) {
+      setSortConfig({
+        sortBy: sorter.field,
+        sortOrder: sorter.order === "ascend" ? "asc" : "desc",
+      });
+    } else {
+      setSortConfig({
+        sortBy: undefined,
+        sortOrder: "desc",
+      });
+    }
   };
 
   const applyFilters = () => {
+    // Special mapping for Debit status "completed" -> "successful"
+    let finalStatus = statusFilter !== "all" ? statusFilter : undefined;
+    if (transactionType === "Debit" && statusFilter === "walletTreated") {
+      finalStatus = "successful";
+    }
+
     const filters: FilterState = {
       customer_id: selectedCustomer !== "all" ? selectedCustomer : undefined,
-      status: statusFilter !== "all" ? statusFilter : undefined,
+      status: finalStatus,
       transaction_type:
         transactionType !== "all"
           ? (transactionType as "Credit" | "Debit")
@@ -220,10 +287,10 @@ const AllTransactions = () => {
       originator_account_number: senderAccount,
       beneficiary_account_number: receiverAccount,
       session_id: sessionId,
-      start_date: dateRange?.[0]
+      fromDate: dateRange?.[0]
         ? dateRange[0].format("YYYY-MM-DD")
         : dayjs().startOf("day").format("YYYY-MM-DD"),
-      end_date: dateRange?.[1]
+      toDate: dateRange?.[1]
         ? dateRange[1].format("YYYY-MM-DD")
         : dayjs().endOf("day").format("YYYY-MM-DD"),
     };
@@ -250,8 +317,8 @@ const AllTransactions = () => {
       originator_account_number: "",
       beneficiary_account_number: "",
       session_id: "",
-      start_date: dayjs().startOf("day").format("YYYY-MM-DD"),
-      end_date: dayjs().endOf("day").format("YYYY-MM-DD"),
+      fromDate: dayjs().startOf("day").format("YYYY-MM-DD"),
+      toDate: dayjs().endOf("day").format("YYYY-MM-DD"),
     });
 
     setCurrentPage(1);
@@ -265,8 +332,8 @@ const AllTransactions = () => {
     appliedFilters.originator_account_number ||
     appliedFilters.beneficiary_account_number ||
     appliedFilters.session_id ||
-    appliedFilters.start_date !== dayjs().startOf("day").format("YYYY-MM-DD") ||
-    appliedFilters.end_date !== dayjs().endOf("day").format("YYYY-MM-DD");
+    appliedFilters.fromDate !== dayjs().startOf("day").format("YYYY-MM-DD") ||
+    appliedFilters.toDate !== dayjs().endOf("day").format("YYYY-MM-DD");
 
   const fetchAllDataForExport = async () => {
     setIsExporting(true);
@@ -275,9 +342,10 @@ const AllTransactions = () => {
       const result = await (dispatch as any)(
         api.endpoints.getAllTransactions.initiate({
           ...appliedFilters,
+          sortBy: sortConfig.sortBy,
+          sortOrder: sortConfig.sortOrder,
           page: 1,
           pageSize: totalTransactions || 100,
-          sortOrder: "desc",
         }),
       ).unwrap();
 
@@ -291,27 +359,40 @@ const AllTransactions = () => {
     }
   };
 
-  const handleExport = async () => {
+  const handleExport = async (format: "excel" | "csv") => {
     const data = await fetchAllDataForExport();
     if (data.length === 0) {
       message.warning("No data available to export");
       return;
     }
 
-    const filename = `transactions_export_${dayjs().format("YYYY-MM-DD_HH-mm")} `;
+    const filename = `transactions_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
 
     const excelData = data.map((item: Transaction) => ({
-      Date: dayjs(item.date_created_time).format("MMM DD, YYYY hh:mm A"),
-      "Transaction ID": item.transaction_id,
-      Type: item.transaction_type,
-      Amount: `₦${item.amount.toLocaleString()} `,
-      Status: item.status,
-      Sender: item.originator_account_name,
-      Receiver: item.beneficiary_account_name,
+      ID: item.id,
+      "Customer ID": item.customer_id,
+      "Originator Account Number": item.originator_account_number,
+      "Originator Account Name": item.originator_account_name,
+      "Originator Bank Name": item.originator_bank_name || item.originator_bank,
+      "Beneficiary Account Number": item.beneficiary_account_number,
+      "Beneficiary Account Name": item.beneficiary_account_name,
+      "Beneficiary Bank Name": item.beneficiary_bank_name || item.beneficiary_bank,
+      Narration: item.narration,
       "Session ID": item.sessionId,
-      Description: item.narration,
+      Amount: item.amount,
+      Status: item.status,
+      "Transaction Type": item.transaction_type,
+      "Date Created": dayjs(item.date_created_time).format("MMM DD, YYYY hh:mm A"),
+      "Transaction ID": item.transaction_id,
+      "Parent ID": item.parentId,
+      "Activity Type": item.activityType,
     }));
-    await exportToExcel(excelData, filename);
+
+    if (format === "excel") {
+      await exportToExcel(excelData, filename);
+    } else {
+      await exportToCSV(excelData, filename);
+    }
     message.success("Export successful");
   };
 
@@ -331,8 +412,7 @@ const AllTransactions = () => {
           </div>
         </div>
       ),
-      sorter: (a, b) =>
-        dayjs(a.date_created_time).unix() - dayjs(b.date_created_time).unix(),
+      sorter: true,
     },
     {
       title: "Transaction ID",
@@ -386,7 +466,7 @@ const AllTransactions = () => {
           {amount.toLocaleString()}
         </div>
       ),
-      sorter: (a, b) => a.amount - b.amount,
+      sorter: true,
     },
     {
       title: "Status",
@@ -493,14 +573,27 @@ const AllTransactions = () => {
       key: "actions",
       width: 80,
       render: (_, record) => (
-        <Tooltip title="View Details">
-          <Button
-            type="text"
-            icon={<EyeOutlined />}
-            size="small"
-            onClick={() => handleViewTransaction(record)}
-          />
-        </Tooltip>
+        <Space>
+          <Tooltip title="View Details">
+            <Button
+              type="text"
+              icon={<EyeOutlined />}
+              size="small"
+              onClick={() => handleViewTransaction(record)}
+            />
+          </Tooltip>
+          {record.notificationStatus !== "Sent" && (
+            <Tooltip title="Resend Notification">
+              <Button
+                type="text"
+                icon={<ReloadOutlined />}
+                size="small"
+                onClick={() => handleResendNotification(record)}
+                loading={resendingId === record.transaction_id}
+              />
+            </Tooltip>
+          )}
+        </Space>
       ),
     },
   ];
@@ -516,9 +609,9 @@ const AllTransactions = () => {
             </h1>
             <p className="text-gray-600">
               Showing transactions for{" "}
-              {appliedFilters.start_date === appliedFilters.end_date
-                ? dayjs(appliedFilters.start_date).format("MMMM DD, YYYY")
-                : `${dayjs(appliedFilters.start_date).format("MMM DD, YYYY")} - ${dayjs(appliedFilters.end_date).format("MMM DD, YYYY")} `}
+              {appliedFilters.fromDate === appliedFilters.toDate
+                ? dayjs(appliedFilters.fromDate).format("MMMM DD, YYYY")
+                : `${dayjs(appliedFilters.fromDate).format("MMM DD, YYYY")} - ${dayjs(appliedFilters.toDate).format("MMM DD, YYYY")} `}
             </p>
           </div>
           <div className="flex gap-2">
@@ -529,13 +622,28 @@ const AllTransactions = () => {
             >
               Refresh
             </Button>
-            <Button
-              icon={<ExportOutlined />}
-              onClick={handleExport}
-              loading={isExporting}
+            <Dropdown
+              menu={{
+                items: [
+                  {
+                    key: "excel",
+                    label: "Export to Excel",
+                    onClick: () => handleExport("excel"),
+                  },
+                  {
+                    key: "csv",
+                    label: "Export to CSV",
+                    onClick: () => handleExport("csv"),
+                  },
+                ],
+              }}
+              trigger={["click"]}
+              placement="bottomRight"
             >
-              Export
-            </Button>
+              <Button icon={<ExportOutlined />} loading={isExporting}>
+                Export <DownOutlined />
+              </Button>
+            </Dropdown>
           </div>
         </div>
 
@@ -605,7 +713,19 @@ const AllTransactions = () => {
                   placeholder="Select status"
                 >
                   <Option value="all">All Status</Option>
-                  <Option value="walletTreated">Completed</Option>
+                  {transactionType === "Debit" ? (
+                    <Option value="walletTreated">Completed</Option>
+                  ) : transactionType === "Credit" ? (
+                    <>
+                      <Option value="walletTreated">walletTreated</Option>
+                      <Option value="walletCompleted">walletCompleted</Option>
+                      <Option value="operation successful">
+                        operation successful
+                      </Option>
+                    </>
+                  ) : (
+                    <Option value="walletTreated">Completed</Option>
+                  )}
                   <Option value="pending">Pending</Option>
                   <Option value="failed">Failed</Option>
                 </Select>
@@ -794,30 +914,30 @@ const AllTransactions = () => {
                     Session ID: {appliedFilters.session_id}
                   </Tag>
                 )}
-                {(appliedFilters.start_date !==
+                {(appliedFilters.fromDate !==
                   dayjs().startOf("day").format("YYYY-MM-DD") ||
-                  appliedFilters.end_date !==
-                    dayjs().endOf("day").format("YYYY-MM-DD")) && (
-                  <Tag
-                    color="blue"
-                    closable
-                    onClose={() => {
-                      const today = [
-                        dayjs().startOf("day"),
-                        dayjs().endOf("day"),
-                      ];
-                      setDateRange(today as [dayjs.Dayjs, dayjs.Dayjs] | null);
-                      setAppliedFilters((prev) => ({
-                        ...prev,
-                        start_date: today[0].format("YYYY-MM-DD"),
-                        end_date: today[1].format("YYYY-MM-DD"),
-                      }));
-                    }}
-                  >
-                    Date: {dayjs(appliedFilters.start_date).format("MMM DD")} -{" "}
-                    {dayjs(appliedFilters.end_date).format("MMM DD")}
-                  </Tag>
-                )}
+                  appliedFilters.toDate !==
+                  dayjs().endOf("day").format("YYYY-MM-DD")) && (
+                    <Tag
+                      color="blue"
+                      closable
+                      onClose={() => {
+                        const today = [
+                          dayjs().startOf("day"),
+                          dayjs().endOf("day"),
+                        ];
+                        setDateRange(today as [dayjs.Dayjs, dayjs.Dayjs] | null);
+                        setAppliedFilters((prev) => ({
+                          ...prev,
+                          fromDate: today[0].format("YYYY-MM-DD"),
+                          toDate: today[1].format("YYYY-MM-DD"),
+                        }));
+                      }}
+                    >
+                      Date: {dayjs(appliedFilters.fromDate).format("MMM DD")} -{" "}
+                      {dayjs(appliedFilters.toDate).format("MMM DD")}
+                    </Tag>
+                  )}
               </div>
             </div>
           )}
@@ -1078,7 +1198,17 @@ const AllTransactions = () => {
                 <Descriptions.Item label="Status">
                   {getTransactionStatusTag(selectedTransaction.status)}
                 </Descriptions.Item>
-                <Descriptions.Item label="Category">
+                <Descriptions.Item label="Notification Status">
+                  {(() => {
+                    let color = "default";
+                    const status = selectedTransaction.notificationStatus;
+                    if (status === "Sent") color = "green";
+                    if (status === "Pending") color = "gold";
+                    if (status === "Failed") color = "red";
+                    return <Tag color={color}>{status || "N/A"}</Tag>;
+                  })()}
+                </Descriptions.Item>
+                {/* <Descriptions.Item label="Category">
                   {selectedTransaction?.category || "N/A"}
                 </Descriptions.Item>
                 <Descriptions.Item label="Channel">
@@ -1086,7 +1216,7 @@ const AllTransactions = () => {
                 </Descriptions.Item>
                 <Descriptions.Item label="Payment Method">
                   {selectedTransaction?.payment_method || "N/A"}
-                </Descriptions.Item>
+                </Descriptions.Item> */}
               </Descriptions>
             </div>
           )}

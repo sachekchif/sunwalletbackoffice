@@ -11,6 +11,7 @@ import {
   Empty,
   Descriptions,
   Drawer,
+  Dropdown,
 } from "antd";
 import {
   ReloadOutlined,
@@ -23,12 +24,16 @@ import {
   BankOutlined,
   DownloadOutlined,
   FilterOutlined,
+  DownOutlined,
 } from "@ant-design/icons";
+import { DatePicker } from "antd";
+
+const { RangePicker } = DatePicker;
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { useGetBillersQuery, api } from "../../store/authApi";
 import { useDispatch } from "react-redux";
-import { exportToExcel, downloadReceipt } from "../../Utils/exportUtils";
+import { exportToExcel, exportToCSV, downloadReceipt } from "../../Utils/exportUtils";
 import { copyToClipboard } from "../../Utils/clipboardUtils";
 import type { Biller } from "../../store/authApi";
 
@@ -50,6 +55,17 @@ const BillPayments: React.FC = () => {
     billerType: undefined as string | undefined,
     customer_id: undefined as string | undefined,
     payment_reference: undefined as string | undefined,
+    fromDate: undefined as string | undefined,
+    toDate: undefined as string | undefined,
+  });
+
+  const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs] | null>(
+    null,
+  );
+
+  const [sortConfig, setSortConfig] = useState({
+    sortBy: undefined as string | undefined,
+    sortOrder: "desc" as "asc" | "desc",
   });
 
   const [isExporting, setIsExporting] = useState(false);
@@ -65,10 +81,14 @@ const BillPayments: React.FC = () => {
   } = useGetBillersQuery({
     page,
     pageSize,
+    sortBy: sortConfig.sortBy,
+    sortOrder: sortConfig.sortOrder,
     status: appliedFilters.status,
     billerType: appliedFilters.billerType,
     customer_id: appliedFilters.customer_id,
     payment_reference: appliedFilters.payment_reference,
+    fromDate: appliedFilters.fromDate,
+    toDate: appliedFilters.toDate,
   });
 
   const billers = billersResponse?.data.data || [];
@@ -86,10 +106,14 @@ const BillPayments: React.FC = () => {
         api.endpoints.getBillers.initiate({
           page: 1,
           pageSize: totalBillers || 1000,
+          sortBy: sortConfig.sortBy,
+          sortOrder: sortConfig.sortOrder,
           status: appliedFilters.status,
           billerType: appliedFilters.billerType,
           customer_id: appliedFilters.customer_id,
           payment_reference: appliedFilters.payment_reference,
+          fromDate: appliedFilters.fromDate,
+          toDate: appliedFilters.toDate,
         }),
       ).unwrap();
 
@@ -102,9 +126,10 @@ const BillPayments: React.FC = () => {
     }
   };
 
-  const handleExport = async () => {
+  const handleExport = async (format: "excel" | "csv") => {
     setIsExporting(true);
     const data = await fetchAllDataForExport();
+
     if (data.length === 0) {
       message.warning("No data available to export");
       setIsExporting(false);
@@ -112,20 +137,24 @@ const BillPayments: React.FC = () => {
     }
 
     const filename = `bill_payments_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
+
     const excelData = data.map((item: Biller) => ({
-      Date: dayjs(item.date_created_time).format("MMM DD, YYYY hh:mm A"),
+      ID: item.id,
       "Customer Name": item.customerName,
       "Customer ID": item.customer_id,
-      Amount: `₦${parseFloat(item.amount).toLocaleString()}`,
-      Biller: item.subCategoryBiller,
-      Package: item.packageSlug,
-      Type: item.billerType,
+      "Payment Reference": item.paymentReference,
+      Amount: item.amount,
       Status: item.status,
-      Reference: item.paymentReference,
-      Channel: item.channel,
+      "Biller Category": item.billerType,
+      "Date Created": dayjs(item.date_created_time).format("MMM DD, YYYY hh:mm A"),
     }));
 
-    exportToExcel(excelData, filename);
+    if (format === "excel") {
+      await exportToExcel(excelData, filename);
+    } else {
+      await exportToCSV(excelData, filename);
+    }
+
     message.success("Export successful");
     setIsExporting(false);
   };
@@ -153,6 +182,8 @@ const BillPayments: React.FC = () => {
       billerType: billerTypeFilter,
       customer_id: customerIdFilter || undefined,
       payment_reference: paymentReferenceFilter || undefined,
+      fromDate: dateRange?.[0]?.format("YYYY-MM-DD"),
+      toDate: dateRange?.[1]?.format("YYYY-MM-DD"),
     });
     setPage(1);
     message.success("Filters applied");
@@ -163,11 +194,14 @@ const BillPayments: React.FC = () => {
     setBillerTypeFilter(undefined);
     setCustomerIdFilter("");
     setPaymentReferenceFilter("");
+    setDateRange(null);
     setAppliedFilters({
       status: undefined,
       billerType: undefined,
       customer_id: undefined,
       payment_reference: undefined,
+      fromDate: undefined,
+      toDate: undefined,
     });
     setPage(1);
     message.info("Filters cleared");
@@ -177,7 +211,9 @@ const BillPayments: React.FC = () => {
     appliedFilters.status ||
     appliedFilters.billerType ||
     appliedFilters.customer_id ||
-    appliedFilters.payment_reference
+    appliedFilters.payment_reference ||
+    appliedFilters.fromDate ||
+    appliedFilters.toDate
   );
 
   const columns: ColumnsType<Biller> = [
@@ -186,6 +222,7 @@ const BillPayments: React.FC = () => {
       dataIndex: "date_created_time",
       key: "date",
       render: (date: string) => dayjs(date).format("MMM DD, YYYY hh:mm A"),
+      sorter: true,
     },
     {
       title: "Customer",
@@ -222,6 +259,7 @@ const BillPayments: React.FC = () => {
           ₦{parseFloat(amount).toLocaleString()}
         </span>
       ),
+      sorter: true,
     },
     {
       title: "Type",
@@ -285,13 +323,28 @@ const BillPayments: React.FC = () => {
             >
               Refresh
             </Button>
-            <Button
-              icon={<ExportOutlined />}
-              onClick={handleExport}
-              loading={isExporting}
+            <Dropdown
+              menu={{
+                items: [
+                  {
+                    key: "excel",
+                    label: "Export to Excel",
+                    onClick: () => handleExport("excel"),
+                  },
+                  {
+                    key: "csv",
+                    label: "Export to CSV",
+                    onClick: () => handleExport("csv"),
+                  },
+                ],
+              }}
+              trigger={["click"]}
+              placement="bottomRight"
             >
-              Export
-            </Button>
+              <Button icon={<ExportOutlined />} loading={isExporting}>
+                Export <DownOutlined />
+              </Button>
+            </Dropdown>
           </Space>
         </div>
 
@@ -383,10 +436,19 @@ const BillPayments: React.FC = () => {
                   Payment Reference
                 </label>
                 <Input
-                  placeholder="Search by Payment Reference"
-                  value={paymentReferenceFilter}
-                  onChange={(e) => setPaymentReferenceFilter(e.target.value)}
                   onPressEnter={applyFilters}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Date Range
+                </label>
+                <RangePicker
+                  value={dateRange}
+                  onChange={(dates) =>
+                    setDateRange(dates as [dayjs.Dayjs, dayjs.Dayjs] | null)
+                  }
+                  style={{ width: "100%" }}
                 />
               </div>
             </div>
@@ -405,12 +467,23 @@ const BillPayments: React.FC = () => {
               current: page,
               pageSize: pageSize,
               total: totalBillers,
-              onChange: (p, s) => {
-                setPage(p);
-                setPageSize(s);
-              },
               showSizeChanger: true,
               className: "px-4",
+            }}
+            onChange={(pagination: any, _filters: any, sorter: any) => {
+              setPage(pagination.current);
+              setPageSize(pagination.pageSize);
+              if (sorter.field) {
+                setSortConfig({
+                  sortBy: sorter.field,
+                  sortOrder: sorter.order === "ascend" ? "asc" : "desc",
+                });
+              } else {
+                setSortConfig({
+                  sortBy: undefined,
+                  sortOrder: "desc",
+                });
+              }
             }}
             locale={{
               emptyText: (
@@ -566,9 +639,9 @@ const BillPayments: React.FC = () => {
                     />
                   </div>
                 </Descriptions.Item>
-                <Descriptions.Item label="Channel">
+                {/* <Descriptions.Item label="Channel">
                   {selectedBiller.channel}
-                </Descriptions.Item>
+                </Descriptions.Item> */}
                 <Descriptions.Item label="Activity Type">
                   {selectedBiller.activityType}
                 </Descriptions.Item>

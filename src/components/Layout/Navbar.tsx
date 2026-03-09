@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiSettings, FiEye, FiLogOut } from "react-icons/fi";
+import { FiEye, FiLogOut } from "react-icons/fi";
 import { Drawer, Dropdown } from "antd";
 // import { getSidebarItems } from "../../router/Router";
 import profile from "../../assets/images/black-ppl-img.jpg";
@@ -28,7 +28,7 @@ interface UserData {
   refreshToken: string;
 }
 
-const Topbar: React.FC<TopbarProps> = () => {
+const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
   // const [searchQuery, setSearchQuery] = useState<string>("");
   // const [suggestions, setSuggestions] = useState<SidebarItem[]>([]);
   const [showNotifications, setShowNotifications] = useState<boolean>(false);
@@ -162,12 +162,12 @@ const Topbar: React.FC<TopbarProps> = () => {
       label: "View Profile",
       onClick: () => navigate("/profile"),
     },
-    {
-      key: "settings",
-      icon: <FiSettings className="text-gray-600" />,
-      label: "Settings",
-      onClick: () => navigate("/settings"),
-    },
+    // {
+    //   key: "settings",
+    //   icon: <FiSettings className="text-gray-600" />,
+    //   label: "Settings",
+    //   onClick: () => navigate("/settings"),
+    // },
     {
       type: "divider",
       style: { margin: "4px 0" },
@@ -207,6 +207,15 @@ const Topbar: React.FC<TopbarProps> = () => {
         <div className="flex items-center justify-between h-16">
           {/* Left side - Welcome message and admin info */}
           <div className="flex items-center space-x-4">
+            <button
+              onClick={onMenuClick}
+              className="lg:hidden p-2 rounded-md hover:bg-gray-100 transition-colors"
+              aria-label="Open menu"
+            >
+              <div className="w-6 h-0.5 bg-gray-600 mb-1"></div>
+              <div className="w-6 h-0.5 bg-gray-600 mb-1"></div>
+              <div className="w-6 h-0.5 bg-gray-600"></div>
+            </button>
             <div>
               <h1 className="text-lg font-semibold text-gray-900">
                 Welcome {userData?.name?.split(" ")[0] || "Admin"},

@@ -22,6 +22,7 @@ import {
   Spin,
   Empty,
   Drawer,
+  Dropdown,
 } from "antd";
 import {
   ArrowLeftOutlined,
@@ -36,6 +37,7 @@ import {
   CloseCircleOutlined,
   CalendarOutlined,
   FileTextOutlined,
+  DownOutlined,
 } from "@ant-design/icons";
 import {
   useGetCompaniesQuery,
@@ -45,7 +47,7 @@ import {
 } from "../../store/authApi";
 import type { Customer, Transaction } from "../../store/authApi";
 import { useDispatch } from "react-redux";
-import { exportToExcel } from "../../Utils/exportUtils";
+import { exportToExcel, exportToCSV } from "../../Utils/exportUtils";
 import { copyToClipboard } from "../../Utils/clipboardUtils";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
@@ -82,9 +84,14 @@ const VirtualAccountDetails = () => {
     search: "",
     transaction_type: undefined as "Credit" | "Debit" | undefined,
     status: undefined as string | undefined,
-    start_date: undefined as string | undefined,
-    end_date: undefined as string | undefined,
+    fromDate: undefined as string | undefined,
+    toDate: undefined as string | undefined,
     session_id: undefined as string | undefined,
+  });
+
+  const [sortConfig, setSortConfig] = useState({
+    sortBy: undefined as string | undefined,
+    sortOrder: "desc" as "asc" | "desc",
   });
 
   // Get customer data from state (passed from MerchantDetails) or fetch from API
@@ -127,14 +134,15 @@ const VirtualAccountDetails = () => {
     page: currentPage,
     pageSize: pageSize,
     customer_id: accountId,
-    sortOrder: "desc",
+    sortBy: sortConfig.sortBy,
+    sortOrder: sortConfig.sortOrder,
     ...(appliedFilters.search && { search: appliedFilters.search }),
     ...(appliedFilters.transaction_type && {
       transaction_type: appliedFilters.transaction_type,
     }),
     ...(appliedFilters.status && { status: appliedFilters.status }),
-    ...(appliedFilters.start_date && { start_date: appliedFilters.start_date }),
-    ...(appliedFilters.end_date && { end_date: appliedFilters.end_date }),
+    ...(appliedFilters.fromDate && { fromDate: appliedFilters.fromDate }),
+    ...(appliedFilters.toDate && { toDate: appliedFilters.toDate }),
     ...(appliedFilters.session_id && { session_id: appliedFilters.session_id }),
   });
 
@@ -206,6 +214,14 @@ const VirtualAccountDetails = () => {
     }
   };
 
+  const getNotificationStatusTag = (status: string | undefined) => {
+    let color = "default";
+    if (status === "Sent") color = "green";
+    if (status === "Pending") color = "gold";
+    if (status === "Failed") color = "red";
+    return <Tag color={color}>{status || "N/A"}</Tag>;
+  };
+
   const handleCopyToClipboard = async (
     text: string,
     messageText: string = "Text",
@@ -224,9 +240,21 @@ const VirtualAccountDetails = () => {
   };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleTableChange = (pagination: any) => {
+  const handleTableChange = (pagination: any, _filters: any, sorter: any) => {
     setCurrentPage(pagination.current);
     setPageSize(pagination.pageSize);
+
+    if (sorter.field) {
+      setSortConfig({
+        sortBy: sorter.field,
+        sortOrder: sorter.order === "ascend" ? "asc" : "desc",
+      });
+    } else {
+      setSortConfig({
+        sortBy: undefined,
+        sortOrder: "desc",
+      });
+    }
   };
 
   const fetchAllDataForExport = async () => {
@@ -238,16 +266,17 @@ const VirtualAccountDetails = () => {
           page: 1,
           pageSize: totalTransactions || 100,
           customer_id: accountId,
-          sortOrder: "desc",
+          sortBy: sortConfig.sortBy,
+          sortOrder: sortConfig.sortOrder,
           ...(appliedFilters.search && { search: appliedFilters.search }),
           ...(appliedFilters.transaction_type && {
             transaction_type: appliedFilters.transaction_type,
           }),
           ...(appliedFilters.status && { status: appliedFilters.status }),
-          ...(appliedFilters.start_date && {
-            start_date: appliedFilters.start_date,
+          ...(appliedFilters.fromDate && {
+            fromDate: appliedFilters.fromDate,
           }),
-          ...(appliedFilters.end_date && { end_date: appliedFilters.end_date }),
+          ...(appliedFilters.toDate && { toDate: appliedFilters.toDate }),
           ...(appliedFilters.session_id && {
             session_id: appliedFilters.session_id,
           }),
@@ -264,7 +293,7 @@ const VirtualAccountDetails = () => {
     }
   };
 
-  const handleExport = async () => {
+  const handleExport = async (format: "excel" | "csv") => {
     const data = await fetchAllDataForExport();
     if (data.length === 0) {
       message.warning("No data available to export");
@@ -274,16 +303,30 @@ const VirtualAccountDetails = () => {
     const filename = `account_transactions_export_${dayjs().format("YYYY-MM-DD_HH-mm")}`;
 
     const excelData = data.map((item: Transaction) => ({
-      Date: dayjs(item.date_created_time).format("MMM DD, YYYY hh:mm A"),
-      Description: item.narration,
-      "Transaction ID": item.transaction_id,
-      Type: item.transaction_type,
-      Amount: `₦${item.amount.toLocaleString()}`,
+      ID: item.id,
+      "Customer ID": item.customer_id,
+      "Originator Account Number": item.originator_account_number,
+      "Originator Account Name": item.originator_account_name,
+      "Originator Bank Name": item.originator_bank_name || item.originator_bank,
+      "Beneficiary Account Number": item.beneficiary_account_number,
+      "Beneficiary Account Name": item.beneficiary_account_name,
+      "Beneficiary Bank Name": item.beneficiary_bank_name || item.beneficiary_bank,
+      Narration: item.narration,
+      "Session ID": item.sessionId,
+      Amount: item.amount,
       Status: item.status,
-      Sender: item.originator_account_name,
-      Receiver: item.beneficiary_account_name,
+      "Transaction Type": item.transaction_type,
+      "Date Created": dayjs(item.date_created_time).format("MMM DD, YYYY hh:mm A"),
+      "Transaction ID": item.transaction_id,
+      "Parent ID": item.parentId,
+      "Activity Type": item.activityType,
     }));
-    await exportToExcel(excelData, filename);
+
+    if (format === "excel") {
+      await exportToExcel(excelData, filename);
+    } else {
+      await exportToCSV(excelData, filename);
+    }
     message.success("Export successful");
   };
 
@@ -310,8 +353,8 @@ const VirtualAccountDetails = () => {
     }
 
     if (dateRange && dateRange[0] && dateRange[1]) {
-      filters.start_date = dateRange[0].format("YYYY-MM-DD");
-      filters.end_date = dateRange[1].format("YYYY-MM-DD");
+      filters.fromDate = dateRange[0].format("YYYY-MM-DD");
+      filters.toDate = dateRange[1].format("YYYY-MM-DD");
     }
 
     if (sessionId) {
@@ -333,8 +376,8 @@ const VirtualAccountDetails = () => {
       search: "",
       transaction_type: undefined,
       status: undefined,
-      start_date: undefined,
-      end_date: undefined,
+      fromDate: undefined,
+      toDate: undefined,
       session_id: undefined,
     });
     setCurrentPage(1);
@@ -351,7 +394,7 @@ const VirtualAccountDetails = () => {
     appliedFilters.search ||
     appliedFilters.transaction_type ||
     appliedFilters.status ||
-    appliedFilters.start_date ||
+    appliedFilters.fromDate ||
     appliedFilters.session_id;
 
   const transactionColumns: ColumnsType<Transaction> = [
@@ -370,8 +413,7 @@ const VirtualAccountDetails = () => {
           </div>
         </div>
       ),
-      sorter: (a, b) =>
-        dayjs(a.date_created_time).unix() - dayjs(b.date_created_time).unix(),
+      sorter: true,
     },
     {
       title: "Description",
@@ -443,7 +485,7 @@ const VirtualAccountDetails = () => {
           {amount.toLocaleString()}
         </div>
       ),
-      sorter: (a, b) => a.amount - b.amount,
+      sorter: true,
     },
     {
       title: "Status",
@@ -554,14 +596,29 @@ const VirtualAccountDetails = () => {
             <p className="text-gray-600">Virtual Account Details</p>
           </div>
           <Space>
-            <Button
-              icon={<ExportOutlined />}
-              onClick={handleExport}
-              loading={isExporting}
+            <Dropdown
+              menu={{
+                items: [
+                  {
+                    key: "excel",
+                    label: "Export to Excel",
+                    onClick: () => handleExport("excel"),
+                  },
+                  {
+                    key: "csv",
+                    label: "Export to CSV",
+                    onClick: () => handleExport("csv"),
+                  },
+                ],
+              }}
+              trigger={["click"]}
+              placement="bottomRight"
               disabled={totalTransactions === 0}
             >
-              Export
-            </Button>
+              <Button icon={<ExportOutlined />} loading={isExporting}>
+                Export <DownOutlined />
+              </Button>
+            </Dropdown>
             <Button
               icon={<ReloadOutlined />}
               onClick={handleRefresh}
@@ -733,7 +790,7 @@ const VirtualAccountDetails = () => {
                       Status: {appliedFilters.status}
                     </Tag>
                   )}
-                  {appliedFilters.start_date && appliedFilters.end_date && (
+                  {appliedFilters.fromDate && appliedFilters.toDate && (
                     <Tag
                       color="purple"
                       closable
@@ -741,13 +798,13 @@ const VirtualAccountDetails = () => {
                         setDateRange(null);
                         setAppliedFilters((prev) => ({
                           ...prev,
-                          start_date: undefined,
-                          end_date: undefined,
+                          fromDate: undefined,
+                          toDate: undefined,
                         }));
                       }}
                     >
-                      Date: {appliedFilters.start_date} to{" "}
-                      {appliedFilters.end_date}
+                      Date: {appliedFilters.fromDate} to{" "}
+                      {appliedFilters.toDate}
                     </Tag>
                   )}
                   {appliedFilters.session_id && (
@@ -800,9 +857,6 @@ const VirtualAccountDetails = () => {
                 value={statusFilter}
                 onChange={setStatusFilter}
               >
-                <Option value="all">All Status</Option>
-                <Option value="walletTreated">Completed</Option>
-                <Option value="pending">Pending</Option>
                 <Option value="failed">Failed</Option>
               </Select>
               <RangePicker
@@ -1070,7 +1124,10 @@ const VirtualAccountDetails = () => {
                 <Descriptions.Item label="Narration">
                   {selectedTransaction.narration}
                 </Descriptions.Item>
-                <Descriptions.Item label="Category">
+                <Descriptions.Item label="Notification Status">
+                  {getNotificationStatusTag(selectedTransaction.notificationStatus)}
+                </Descriptions.Item>
+                {/* <Descriptions.Item label="Category">
                   {selectedTransaction.category || "N/A"}
                 </Descriptions.Item>
                 <Descriptions.Item label="Channel">
@@ -1078,7 +1135,7 @@ const VirtualAccountDetails = () => {
                 </Descriptions.Item>
                 <Descriptions.Item label="Payment Method">
                   {selectedTransaction.payment_method || "N/A"}
-                </Descriptions.Item>
+                </Descriptions.Item> */}
               </Descriptions>
             </div>
           </div>

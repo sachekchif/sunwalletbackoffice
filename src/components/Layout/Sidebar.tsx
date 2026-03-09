@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { FiX } from "react-icons/fi";
 import logo from "../../assets/images/sun.png";
 import {
   getSidebarItems,
@@ -25,11 +26,9 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   return (
     <aside
-      className={`fixed border-r border-gray-200 inset-y-0 left-0 z-30 bg-white px-4 py-3 transform ${
-        isOpen ? "translate-x-0 m-1 rounded-md" : "-translate-x-full"
-      } ${
-        isCollapsed ? "w-24" : "w-62"
-      } lg:translate-x-0 lg:static lg:inset-0 transition-all duration-300 ease-in-out flex flex-col`}
+      className={`fixed border-r border-gray-200 inset-y-0 left-0 z-30 bg-white px-4 py-3 transform ${isOpen ? "translate-x-0" : "-translate-x-full"
+        } ${isCollapsed ? "w-24" : "w-64"
+        } lg:translate-x-0 lg:static lg:inset-0 transition-all duration-300 ease-in-out flex flex-col`}
     >
       {/* Header */}
       <div
@@ -42,9 +41,16 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         />
         {!isCollapsed && (
           <span className="text-md text-gray-800 font-bold whitespace-nowrap ml-4">
-            SunWallet Back Office
+            SUNWallet Back Office
           </span>
         )}
+        <button
+          onClick={onClose}
+          className="lg:hidden ml-auto p-2 rounded-md hover:bg-gray-100 transition-colors"
+          aria-label="Close menu"
+        >
+          <FiX className="text-xl text-gray-600" />
+        </button>
       </div>
 
       {/* Navigation - Scrollable */}
@@ -69,17 +75,15 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                         ? isActive || isMerchantsActive()
                         : isActive;
 
-                      return `flex items-center transition-colors duration-200 ${
-                        shouldBeActive
-                          ? "bg-green-800 text-white"
-                          : isCollapsed
-                            ? "bg-white text-black"
-                            : "text-black hover:bg-gray-100"
-                      } ${
-                        isCollapsed
+                      return `flex items-center transition-colors duration-200 ${shouldBeActive
+                        ? "bg-green-800 text-white"
+                        : isCollapsed
+                          ? "bg-white text-black"
+                          : "text-black hover:bg-gray-100"
+                        } ${isCollapsed
                           ? "justify-center rounded-full w-10 h-10 mx-auto"
                           : "p-2 rounded-md"
-                      }`;
+                        }`;
                     }}
                     aria-label={item.name}
                     onClick={onClose}
@@ -94,9 +98,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                       return (
                         <>
                           <div
-                            className={`flex items-center justify-center ${
-                              isCollapsed ? "text-sm" : ""
-                            }`}
+                            className={`flex items-center justify-center ${isCollapsed ? "text-sm" : ""
+                              }`}
                           >
                             {shouldBeActive ? item.activeIcon : item.icon}
                           </div>
