@@ -631,7 +631,18 @@ const VirtualAccountDetails = () => {
 
         {/* Account Stats */}
         <Row gutter={16} className="mb-6">
-          <Col span={24}>
+          <Col xs={24} sm={12}>
+            <Card className="h-full w-full">
+              <Statistic
+                title="Account Balance"
+                value={customer.balance || 0}
+                precision={2}
+                prefix="₦"
+                valueStyle={{ color: "#065c28", fontSize: "24px", fontWeight: "bold" }}
+              />
+            </Card>
+          </Col>
+          <Col xs={24} sm={12}>
             <Card className="h-full w-full">
               <Statistic
                 title="Total Transactions"
@@ -735,6 +746,11 @@ const VirtualAccountDetails = () => {
             </Descriptions.Item>
             <Descriptions.Item label="Account Name">
               {customer.first_name} {customer.last_name}
+            </Descriptions.Item>
+            <Descriptions.Item label="Account Balance">
+              <span className="font-bold text-[#065c28]">
+                ₦{(customer.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
             </Descriptions.Item>
           </Descriptions>
         </div>

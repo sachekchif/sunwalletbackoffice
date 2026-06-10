@@ -19,6 +19,9 @@ import {
   Avatar,
   Modal,
   Descriptions,
+  Form,
+  Select,
+  DatePicker,
 } from "antd";
 import {
   UserOutlined,
@@ -36,9 +39,10 @@ import {
   FilterOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
+  PlusOutlined,
 } from "@ant-design/icons";
-import { useGetCustomersQuery, api } from "../../store/authApi";
-import type { Customer } from "../../store/authApi";
+import { useGetCustomersQuery, useGetCompaniesQuery, useCreateAccountMutation, api } from "../../store/authApi";
+import type { Customer, Company } from "../../store/authApi";
 import { useDispatch } from "react-redux";
 import { exportToExcel } from "../../Utils/exportUtils";
 import { copyToClipboard } from "../../Utils/clipboardUtils";
@@ -46,6 +50,7 @@ import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 
 const { Search } = Input;
+const { Option } = Select;
 
 interface FilterState {
   account_number: string | undefined;
@@ -66,6 +71,8 @@ const Customers = () => {
     null,
   );
   const [isDetailModalVisible, setIsDetailModalVisible] = useState(false);
+  const [isCreateAccountModalVisible, setIsCreateAccountModalVisible] = useState(false);
+  const [createAccountForm] = Form.useForm();
   const [appliedFilters, setAppliedFilters] = useState<FilterState>({
     account_number: undefined,
   });
@@ -77,6 +84,19 @@ const Customers = () => {
 
   const [isExporting, setIsExporting] = useState(false);
   const dispatch = useDispatch();
+  const [merchantSearch, setMerchantSearch] = useState("");
+
+  const [createAccount, { isLoading: isCreatingAccount }] = useCreateAccountMutation();
+
+  // Fetch merchants for Parent ID dropdown
+  const { data: companiesResponse, isFetching: isMerchantsFetching } =
+    useGetCompaniesQuery({
+      page: 1,
+      pageSize: 200,
+      parent_name: merchantSearch || undefined,
+    });
+
+  const merchants: Company[] = companiesResponse?.data?.data || [];
 
   // API Calls
   const {
@@ -186,6 +206,58 @@ const Customers = () => {
   const handleRefresh = () => {
     refetchCustomers();
     message.success("Customers refreshed!");
+  };
+
+  const handleCreateAccount = async () => {
+    try {
+      const values = await createAccountForm.validateFields();
+      const dobRaw = values.dateOfBirth;
+      const dobParsed = dobRaw ? dayjs(dobRaw) : null;
+
+      if (!dobParsed || !dobParsed.isValid()) {
+        createAccountForm.setFields([
+          { name: "dateOfBirth", errors: ["Please enter a valid date of birth"] },
+        ]);
+        return;
+      }
+
+      const dob = dobParsed.format("DD-MM-YYYY");
+
+      const response = await createAccount({
+        phoneNumber: values.phoneNumber,
+        firstName: values.firstName,
+        lastName: values.lastName,
+        middleName: values.middleName || "",
+        dateOfBirth: dob,
+        lga: values.lga,
+        street: values.street,
+        state: values.state,
+        email: values.email,
+        bvn: values.bvn,
+        businessName: values.businessName || "",
+        parentId: values.parentId,
+      }).unwrap();
+
+      if (
+        response.statusCode === "00" ||
+        response.statusCode === "0" ||
+        response.statusCode === "200"
+      ) {
+        message.success(
+          response.statusMessage || "Account created successfully!"
+        );
+        setIsCreateAccountModalVisible(false);
+        createAccountForm.resetFields();
+        refetchCustomers();
+      } else {
+        message.error(response.statusMessage || "Failed to create account");
+      }
+    } catch (err: unknown) {
+      const error = err as { data?: { statusMessage?: string } };
+      message.error(
+        error?.data?.statusMessage || "An error occurred while creating account"
+      );
+    }
   };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -418,9 +490,18 @@ const Customers = () => {
           </div>
           <div>
             <Button
+              icon={<PlusOutlined />}
+              type="primary"
+              onClick={() => setIsCreateAccountModalVisible(true)}
+              style={{ backgroundColor: "#065c28", borderColor: "#065c28", marginRight: 8 }}
+            >
+              Create Account
+            </Button>
+            <Button
               icon={<ReloadOutlined />}
               onClick={handleRefresh}
               loading={isCustomersFetching}
+              style={{ marginRight: 8 }}
             >
               Refresh
             </Button>
@@ -708,6 +789,178 @@ const Customers = () => {
             </Descriptions>
           </div>
         )}
+      </Modal>
+
+      {/* Create Account Modal */}
+      <Modal
+        title={
+          <div className="flex items-center gap-2">
+            <PlusOutlined className="text-[#065c28]" />
+            <span>Create Virtual Account</span>
+          </div>
+        }
+        open={isCreateAccountModalVisible}
+        onCancel={() => {
+          setIsCreateAccountModalVisible(false);
+          createAccountForm.resetFields();
+        }}
+        styles={{
+          body: {
+            maxHeight: "60vh",
+            overflowY: "auto",
+            paddingRight: 8,
+          },
+        }}
+        footer={[
+          <Button
+            key="cancel"
+            onClick={() => {
+              setIsCreateAccountModalVisible(false);
+              createAccountForm.resetFields();
+            }}
+          >
+            Cancel
+          </Button>,
+          <Button
+            key="submit"
+            type="primary"
+            loading={isCreatingAccount}
+            onClick={handleCreateAccount}
+            style={{ backgroundColor: "#065c28", borderColor: "#065c28" }}
+          >
+            Create Account
+          </Button>,
+        ]}
+        width={700}
+      >
+        <Form
+          form={createAccountForm}
+          layout="vertical"
+          requiredMark="optional"
+        >
+          <div className="grid grid-cols-2 gap-x-4">
+            <Form.Item
+              name="firstName"
+              label="First Name"
+              rules={[{ required: true, message: "First name is required" }]}
+            >
+              <Input placeholder="Enter first name" />
+            </Form.Item>
+            <Form.Item
+              name="lastName"
+              label="Last Name"
+              rules={[{ required: true, message: "Last name is required" }]}
+            >
+              <Input placeholder="Enter last name" />
+            </Form.Item>
+            <Form.Item name="middleName" label="Middle Name">
+              <Input placeholder="Enter middle name (optional)" />
+            </Form.Item>
+            <Form.Item
+              name="phoneNumber"
+              label="Phone Number"
+              rules={[{ required: true, message: "Phone number is required" }]}
+            >
+              <Input placeholder="e.g. 08012345678" />
+            </Form.Item>
+            <Form.Item
+              name="email"
+              label="Email"
+              rules={[
+                { required: true, message: "Email is required" },
+                { type: "email", message: "Enter a valid email" },
+              ]}
+            >
+              <Input placeholder="Enter email address" />
+            </Form.Item>
+            <Form.Item
+              name="dateOfBirth"
+              label="Date of Birth"
+              rules={[{ required: true, message: "Date of birth is required" }]}
+            >
+              <DatePicker
+                style={{ width: "100%" }}
+                placeholder="Select date of birth"
+                format="DD-MM-YYYY"
+                inputReadOnly
+                disabledDate={(d) => d && d.isAfter(dayjs().subtract(1, "year"))}
+              />
+            </Form.Item>
+            <Form.Item
+              name="bvn"
+              label="BVN"
+              rules={[{ required: true, message: "BVN is required" }]}
+            >
+              <Input placeholder="Enter BVN (11 digits)" maxLength={11} />
+            </Form.Item>
+            <Form.Item
+              name="parentId"
+              label="Merchant (Parent)"
+              rules={[{ required: true, message: "Please select a merchant" }]}
+            >
+              <Select
+                showSearch
+                placeholder="Search and select a merchant"
+                filterOption={false}
+                loading={isMerchantsFetching}
+                onSearch={(val) => setMerchantSearch(val)}
+                notFoundContent={
+                  isMerchantsFetching ? (
+                    <div className="text-center py-2 text-gray-400 text-sm">Loading...</div>
+                  ) : (
+                    <div className="text-center py-2 text-gray-400 text-sm">No merchants found</div>
+                  )
+                }
+              >
+                {merchants.map((m) => (
+                  <Option key={m.id} value={m.parent_id}>
+                    <div className="flex flex-col">
+                      <span className="font-medium text-sm">{m.parent_name || "Unnamed Merchant"}</span>
+                      {m.collections_Account && (
+                        <span className="text-xs text-gray-400">Acct: {m.collections_Account}</span>
+                      )}
+                    </div>
+                  </Option>
+                ))}
+              </Select>
+            </Form.Item>
+            <Form.Item
+              name="state"
+              label="State"
+              rules={[{ required: true, message: "State is required" }]}
+            >
+              <Select placeholder="Select state" showSearch>
+                {[
+                  "Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa",
+                  "Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti",
+                  "Enugu","FCT","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina",
+                  "Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo",
+                  "Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara",
+                ].map((s) => (
+                  <Option key={s} value={s}>{s}</Option>
+                ))}
+              </Select>
+            </Form.Item>
+            <Form.Item
+              name="lga"
+              label="LGA"
+              rules={[{ required: true, message: "LGA is required" }]}
+            >
+              <Input placeholder="Enter local government area" />
+            </Form.Item>
+            <Form.Item
+              name="street"
+              label="Street"
+              rules={[{ required: true, message: "Street is required" }]}
+              className="col-span-2"
+            >
+              <Input placeholder="Enter street address" />
+            </Form.Item>
+            <Form.Item name="businessName" label="Business Name">
+              <Input placeholder="Enter business name (optional)" />
+            </Form.Item>
+          </div>
+        </Form>
       </Modal>
     </div>
   );

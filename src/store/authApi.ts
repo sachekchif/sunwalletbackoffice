@@ -199,6 +199,144 @@ export interface AllTransactionsRequest {
   beneficiary_account_number?: string;
   min_amount?: number;
   max_amount?: number;
+  notificationStatus?: string;
+}
+
+// KYC Types
+export interface KycRecord {
+  id?: string;
+  kycId?: string;
+  customerId?: string;
+  customerName?: string;
+  organizationId?: string;
+  organizationName?: string;
+  phoneNumber?: string;
+  email?: string;
+  status: string;
+  submittedAt?: string;
+  created_at?: string;
+  updated_at?: string;
+  documentType?: string;
+  documentNumber?: string;
+  selfieUrl?: string;
+  documentFrontUrl?: string;
+  documentBackUrl?: string;
+  approverName?: string;
+  approverId?: string;
+  collections_account?: string;
+  decision?: string;
+  
+  // Detail fields
+  projected_annual_volume?: string;
+  staff_size?: string;
+  industry?: string;
+  category?: string;
+  business_type?: string;
+  settlement_account?: string;
+  phone_number?: string;
+  business_address?: string;
+  business_desc?: string;
+  business_url?: string;
+  tin?: string;
+  
+  [key: string]: unknown;
+}
+
+export interface KycListResponse {
+  data: KycRecord[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+export interface KycDocument {
+  id?: string;
+  type?: string;
+  url?: string;
+  [key: string]: unknown;
+}
+
+export interface KycDetailData {
+  kyc: KycRecord;
+  documents?: KycDocument[];
+}
+
+export interface KycByIdResponse {
+  data: KycDetailData;
+  statusCode?: string;
+  statusMessage?: string;
+}
+
+export interface UpdateKycStatusRequest {
+  kycId: string;
+  decision: string;
+  approverName: string;
+  approverId: string;
+  collections_account: string;
+}
+
+export interface UpdateKycStatusResponse {
+  statusCode: string;
+  statusMessage: string;
+  data?: unknown;
+}
+
+// Activity Log Types
+export interface ActivityLog {
+  id?: string;
+  activityType?: string;
+  description?: string;
+  performedBy?: string;
+  userId?: string;
+  createdAt?: string;
+  timestamp?: string;
+  [key: string]: unknown;
+}
+
+export interface ActivityLogsResponse {
+  statusCode: string;
+  statusMessage: string;
+  data: {
+    data?: ActivityLog[];
+    total?: number;
+    page?: number;
+    pageSize?: number;
+  } | null;
+}
+
+export interface ActivityLogsRequest {
+  page?: number;
+  pageSize?: number;
+  sortOrder?: "asc" | "desc";
+}
+
+// Create Account Types
+export interface CreateAccountRequest {
+  phoneNumber: string;
+  firstName: string;
+  lastName: string;
+  middleName?: string;
+  dateOfBirth: string;
+  lga: string;
+  street: string;
+  state: string;
+  email: string;
+  bvn: string;
+  businessName?: string;
+  parentId: string;
+}
+
+export interface CreateAccountResponse {
+  statusCode: string;
+  statusMessage: string;
+  data?: unknown;
+}
+
+// Transaction Report Types
+export interface TransactionReportRequest {
+  startDate: string;
+  endDate: string;
 }
 
 // Biller Types
@@ -259,7 +397,7 @@ export const api = createApi({
       return headers;
     },
   }),
-  tagTypes: ["Companies", "Auth", "Customers", "Transactions", "Billers"],
+  tagTypes: ["Companies", "Auth", "Customers", "Transactions", "Billers", "KYC", "Activities"],
   endpoints: (builder) => ({
     // Login endpoint
     login: builder.mutation<LoginResponse, LoginRequest>({
@@ -458,6 +596,7 @@ export const api = createApi({
           beneficiary_account_number,
           min_amount,
           max_amount,
+          notificationStatus,
         } = params;
 
         const queryParams = new URLSearchParams();
@@ -492,6 +631,8 @@ export const api = createApi({
           queryParams.append("min_amount", min_amount.toString());
         if (max_amount !== undefined)
           queryParams.append("max_amount", max_amount.toString());
+        if (notificationStatus)
+          queryParams.append("notificationStatus", notificationStatus);
 
         const url = `transactions?${queryParams.toString()}`;
         console.log("All Transactions API URL:", url);
@@ -567,6 +708,65 @@ export const api = createApi({
       }),
       invalidatesTags: ["Transactions"],
     }),
+
+    // Fetch all pending KYC
+    getAllPendingKyc: builder.query<KycListResponse, { pageNumber?: number; pageSize?: number }>({
+      query: ({ pageNumber = 1, pageSize = 10 } = {}) => ({
+        url: `admin/fetch-all-pending-kyc?pageNumber=${pageNumber}&pageSize=${pageSize}`,
+        method: "GET",
+      }),
+      providesTags: [{ type: "KYC", id: "LIST" }],
+    }),
+
+    // Fetch KYC by ID
+    getKycById: builder.query<KycByIdResponse, { id: string }>({
+      query: ({ id }) => ({
+        url: `admin/fetch-kyc-by-id?id=${encodeURIComponent(id)}`,
+        method: "GET",
+      }),
+      providesTags: (_result, _error, { id }) => [{ type: "KYC", id }],
+    }),
+
+    // Update KYC status
+    updateKycStatus: builder.mutation<UpdateKycStatusResponse, UpdateKycStatusRequest>({
+      query: (body) => ({
+        url: "admin/update-kyc-status",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: [{ type: "KYC", id: "LIST" }],
+    }),
+
+    // Fetch activity logs
+    getActivityLogs: builder.query<ActivityLogsResponse, ActivityLogsRequest>({
+      query: ({ page = 1, pageSize = 10, sortOrder = "desc" } = {}) => ({
+        url: `activities?page=${page}&pageSize=${pageSize}&sortOrder=${sortOrder}`,
+        method: "GET",
+      }),
+      providesTags: [{ type: "Activities", id: "LIST" }],
+    }),
+
+    // Create virtual account
+    createAccount: builder.mutation<CreateAccountResponse, CreateAccountRequest>({
+      query: (body) => ({
+        url: "admin/Create-Account",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: [{ type: "Customers", id: "LIST" }],
+    }),
+
+    // Fetch transaction report by date range
+    fetchTransactionsByDateRange: builder.query<
+      { statusCode: string; statusMessage: string; data: Record<string, unknown>[] },
+      TransactionReportRequest
+    >({
+      query: ({ startDate, endDate }) => ({
+        url: "reports/fetch-transactions-by-date-range",
+        method: "GET",
+        params: { startDate, endDate },
+      }),
+    }),
   }),
 });
 
@@ -579,4 +779,10 @@ export const {
   useGetAllTransactionsQuery,
   useGetBillersQuery,
   useResendNotificationMutation,
+  useGetAllPendingKycQuery,
+  useGetKycByIdQuery,
+  useUpdateKycStatusMutation,
+  useGetActivityLogsQuery,
+  useCreateAccountMutation,
+  useFetchTransactionsByDateRangeQuery,
 } = api;

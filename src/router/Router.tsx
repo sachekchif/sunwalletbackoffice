@@ -6,6 +6,7 @@ import { RiDashboardHorizontalFill } from "react-icons/ri";
 import { FaPaperPlane, FaRegPaperPlane } from "react-icons/fa6";
 import ProtectedRoutes from "../Utils/ProtectedRoutes";
 import { MdAccountBalance, MdOutlineAccountBalance } from "react-icons/md";
+import { SafetyCertificateOutlined, AuditOutlined } from "@ant-design/icons";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const preloadComponent = (factory: () => Promise<any>) => {
@@ -31,6 +32,8 @@ const Customers = preloadComponent(() => import("../pages/Customers"));
 const BillPayments = preloadComponent(() => import("../pages/BillPayments"));
 const Profile = preloadComponent(() => import("../pages/Profile"));
 const NotFoundPage = preloadComponent(() => import("../pages/NotFoundPage"));
+const KycManagement = preloadComponent(() => import("../pages/KycManagement"));
+const ActivityLogs = preloadComponent(() => import("../pages/ActivityLogs"));
 
 export const routeConfig = [
   {
@@ -132,6 +135,34 @@ export const routeConfig = [
           </Suspense>
         ),
       },
+      {
+        path: "/kyc-management",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <KycManagement.LazyComponent />
+          </Suspense>
+        ),
+        sidebar: {
+          name: "KYC Management",
+          icon: <SafetyCertificateOutlined style={{ fontSize: "1.125rem" }} />,
+          activeIcon: <SafetyCertificateOutlined style={{ fontSize: "1.125rem" }} />,
+          section: "main",
+        },
+      },
+      {
+        path: "/activity-logs",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <ActivityLogs.LazyComponent />
+          </Suspense>
+        ),
+        sidebar: {
+          name: "Activity Logs",
+          icon: <AuditOutlined style={{ fontSize: "1.125rem" }} />,
+          activeIcon: <AuditOutlined style={{ fontSize: "1.125rem" }} />,
+          section: "main",
+        },
+      },
 
       // {
       //   path: '/logs',
@@ -186,8 +217,10 @@ export const ROUTES = {
   VIRTUAL_ACCOUNT_DETAILS: (merchantId: string, accountId: string) =>
     `/merchants/${merchantId}/accounts/${accountId}`,
   TRANSACTIONS: "/transactions",
-  CUSTOMERS: "/customers", // New route constant
+  CUSTOMERS: "/customers",
   BILL_PAYMENTS: "/bill-payments",
+  KYC_MANAGEMENT: "/kyc-management",
+  ACTIVITY_LOGS: "/activity-logs",
   LOGS: "/logs",
   SETTINGS: "/settings",
   PROFILE: "/profile",

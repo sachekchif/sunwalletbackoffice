@@ -18,7 +18,7 @@ import {
   Divider,
   DatePicker,
   Drawer,
-  Dropdown,
+  Modal,
 } from "antd";
 import {
   FilterOutlined,
@@ -31,10 +31,8 @@ import {
   ClockCircleOutlined,
   UserOutlined,
   FileTextOutlined,
-  ExportOutlined,
   CalendarOutlined,
   DownloadOutlined,
-  DownOutlined,
 } from "@ant-design/icons";
 import {
   useGetAllTransactionsQuery,
@@ -44,7 +42,7 @@ import {
 } from "../../store/authApi";
 import type { Transaction } from "../../store/authApi";
 import { useDispatch } from "react-redux";
-import { exportToExcel, exportToCSV, downloadReceipt } from "../../Utils/exportUtils";
+import { exportToExcel, downloadReceipt } from "../../Utils/exportUtils";
 import { copyToClipboard } from "../../Utils/clipboardUtils";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
@@ -61,6 +59,7 @@ interface FilterState {
   session_id: string;
   fromDate: string;
   toDate: string;
+  notificationStatus: string | undefined;
 }
 
 interface SortConfig {
@@ -82,6 +81,7 @@ const AllTransactions = () => {
   const [senderAccount, setSenderAccount] = useState("");
   const [receiverAccount, setReceiverAccount] = useState("");
   const [sessionId, setSessionId] = useState("");
+  const [notificationStatusFilter, setNotificationStatusFilter] = useState<string>("all");
 
   // States
   const [appliedFilters, setAppliedFilters] = useState<FilterState>({
@@ -93,6 +93,7 @@ const AllTransactions = () => {
     session_id: "",
     fromDate: dayjs().startOf("day").format("YYYY-MM-DD"),
     toDate: dayjs().endOf("day").format("YYYY-MM-DD"),
+    notificationStatus: undefined,
   });
 
   const [sortConfig, setSortConfig] = useState<SortConfig>({
@@ -107,6 +108,10 @@ const AllTransactions = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [resendingId, setResendingId] = useState<string | null>(null);
   const dispatch = useDispatch();
+
+  // Report export date range modal
+  const [reportModalVisible, setReportModalVisible] = useState(false);
+  const [reportDateRange, setReportDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs] | null>(null);
 
   const [resendNotification] = useResendNotificationMutation();
 
@@ -145,6 +150,10 @@ const AllTransactions = () => {
       beneficiary_account_number: appliedFilters.beneficiary_account_number,
     }),
     ...(appliedFilters.session_id && { session_id: appliedFilters.session_id }),
+    ...(appliedFilters.notificationStatus &&
+      appliedFilters.notificationStatus !== "all" && {
+      notificationStatus: appliedFilters.notificationStatus,
+    }),
   });
 
   // Get customers for filter dropdown
@@ -293,6 +302,7 @@ const AllTransactions = () => {
       toDate: dateRange?.[1]
         ? dateRange[1].format("YYYY-MM-DD")
         : dayjs().endOf("day").format("YYYY-MM-DD"),
+      notificationStatus: notificationStatusFilter !== "all" ? notificationStatusFilter : undefined,
     };
 
     setAppliedFilters(filters);
@@ -307,6 +317,7 @@ const AllTransactions = () => {
     setSenderAccount("");
     setReceiverAccount("");
     setSessionId("");
+    setNotificationStatusFilter("all");
 
     setDateRange([dayjs().startOf("day"), dayjs().endOf("day")]);
 
@@ -319,6 +330,7 @@ const AllTransactions = () => {
       session_id: "",
       fromDate: dayjs().startOf("day").format("YYYY-MM-DD"),
       toDate: dayjs().endOf("day").format("YYYY-MM-DD"),
+      notificationStatus: undefined,
     });
 
     setCurrentPage(1);
@@ -332,9 +344,11 @@ const AllTransactions = () => {
     appliedFilters.originator_account_number ||
     appliedFilters.beneficiary_account_number ||
     appliedFilters.session_id ||
+    appliedFilters.notificationStatus ||
     appliedFilters.fromDate !== dayjs().startOf("day").format("YYYY-MM-DD") ||
     appliedFilters.toDate !== dayjs().endOf("day").format("YYYY-MM-DD");
 
+  /*
   const fetchAllDataForExport = async () => {
     setIsExporting(true);
     try {
@@ -395,6 +409,7 @@ const AllTransactions = () => {
     }
     message.success("Export successful");
   };
+  */
 
   const transactionColumns: ColumnsType<Transaction> = [
     {
@@ -622,28 +637,14 @@ const AllTransactions = () => {
             >
               Refresh
             </Button>
-            <Dropdown
-              menu={{
-                items: [
-                  {
-                    key: "excel",
-                    label: "Export to Excel",
-                    onClick: () => handleExport("excel"),
-                  },
-                  {
-                    key: "csv",
-                    label: "Export to CSV",
-                    onClick: () => handleExport("csv"),
-                  },
-                ],
-              }}
-              trigger={["click"]}
-              placement="bottomRight"
+            <Button
+              icon={<DownloadOutlined />}
+              loading={isExporting}
+              onClick={() => setReportModalVisible(true)}
+              style={{ borderColor: "#065c28", color: "#065c28" }}
             >
-              <Button icon={<ExportOutlined />} loading={isExporting}>
-                Export <DownOutlined />
-              </Button>
-            </Dropdown>
+              Download Report
+            </Button>
           </div>
         </div>
 
@@ -772,6 +773,23 @@ const AllTransactions = () => {
                   onChange={(e) => setSessionId(e.target.value)}
                   allowClear
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Notification Status
+                </label>
+                <Select
+                  value={notificationStatusFilter}
+                  onChange={setNotificationStatusFilter}
+                  style={{ width: "100%" }}
+                  placeholder="Select notification status"
+                >
+                  <Option value="all">All Notification Status</Option>
+                  <Option value="Sent">Sent</Option>
+                  <Option value="Failed">Failed</Option>
+                  <Option value="Pending">Pending</Option>
+                </Select>
               </div>
             </div>
 
@@ -912,6 +930,21 @@ const AllTransactions = () => {
                     }}
                   >
                     Session ID: {appliedFilters.session_id}
+                  </Tag>
+                )}
+                {appliedFilters.notificationStatus && (
+                  <Tag
+                    color="gold"
+                    closable
+                    onClose={() => {
+                      setNotificationStatusFilter("all");
+                      setAppliedFilters((prev) => ({
+                        ...prev,
+                        notificationStatus: undefined,
+                      }));
+                    }}
+                  >
+                    Notification: {appliedFilters.notificationStatus}
                   </Tag>
                 )}
                 {(appliedFilters.fromDate !==
@@ -1217,10 +1250,132 @@ const AllTransactions = () => {
                 <Descriptions.Item label="Payment Method">
                   {selectedTransaction?.payment_method || "N/A"}
                 </Descriptions.Item> */}
-              </Descriptions>
+                </Descriptions>
             </div>
           )}
         </Drawer>
+
+        {/* Report Download Modal */}
+        <Modal
+          title={
+            <div className="flex items-center gap-2">
+              <DownloadOutlined className="text-[#065c28]" />
+              <span>Download Transaction Report</span>
+            </div>
+          }
+          open={reportModalVisible}
+          onCancel={() => {
+            setReportModalVisible(false);
+            setReportDateRange(null);
+          }}
+          footer={[
+            <Button
+              key="cancel"
+              onClick={() => {
+                setReportModalVisible(false);
+                setReportDateRange(null);
+              }}
+            >
+              Cancel
+            </Button>,
+            <Button
+              key="download"
+              type="primary"
+              loading={isExporting}
+              icon={<DownloadOutlined />}
+              style={{ backgroundColor: "#065c28", borderColor: "#065c28" }}
+              onClick={async () => {
+                if (!reportDateRange || !reportDateRange[0] || !reportDateRange[1]) {
+                  message.warning("Please select a date range to download the report");
+                  return;
+                }
+                setIsExporting(true);
+                try {
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  const result = await (dispatch as any)(
+                    api.endpoints.fetchTransactionsByDateRange.initiate(
+                      {
+                        startDate: reportDateRange[0].format("YYYY-MM-DDT00:00:00.000") + "Z",
+                        endDate: reportDateRange[1].format("YYYY-MM-DDT23:59:59.999") + "Z",
+                      },
+                      { forceRefetch: true }
+                    ),
+                  ).unwrap();
+
+                  // API returns { statusCode, statusMessage, data: [...] }
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  const data: any[] = Array.isArray(result?.data)
+                    ? result.data
+                    : Array.isArray(result)
+                    ? result
+                    : [];
+
+                  if (data.length === 0) {
+                    message.warning("No transactions found for the selected date range");
+                    return;
+                  }
+
+                  const filename = `transaction_report_${reportDateRange[0].format("YYYY-MM-DD")}_to_${reportDateRange[1].format("YYYY-MM-DD")}`;
+
+                  // The API returns Pascal Case spaced keys — pass them through as-is
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  const excelData = data.map((item: any) => ({
+                    "ID": item["Id"] || item["id"] || "",
+                    "Customer ID": item["Customer ID"] || item["customer_id"] || "",
+                    "Originator Account Number": item["Originator Account Number"] || item["originator_account_number"] || "",
+                    "Originator Account Name": item["Originator Account Name"] || item["originator_account_name"] || "",
+                    "Originator Bank Name": item["Originator Bank Name"] || item["originator_bank_name"] || item["originator_bank"] || "",
+                    "Beneficiary Account Number": item["Beneficiary Account Number"] || item["beneficiary_account_number"] || "",
+                    "Beneficiary Account Name": item["Beneficiary Account Name"] || item["beneficiary_account_name"] || "",
+                    "Narration": item["Narration"] || item["narration"] || "",
+                    "Amount": item["Amount"] || item["amount"] || "",
+                    "Transaction Type": item["Transaction Type"] || item["transaction_type"] || "",
+                    "Date Created": item["Date Created"]
+                      ? dayjs(item["Date Created"]).format("MMM DD, YYYY hh:mm A")
+                      : "",
+                    "Session ID": item["Session ID"] || item["sessionId"] || item["session_id"] || "",
+                    "Transaction ID": item["Transaction ID"] || item["transaction_id"] || "",
+                    "Parent ID": item["Parent ID"] || item["parentId"] || item["parent_id"] || "",
+                  }));
+
+                  await exportToExcel(excelData, filename);
+                  message.success("Report downloaded successfully");
+                  setReportModalVisible(false);
+                  setReportDateRange(null);
+                } catch (err) {
+                  console.error("Report download failed:", err);
+                  message.error("Failed to download report. Please try again.");
+                } finally {
+                  setIsExporting(false);
+                }
+              }}
+            >
+              Download Excel Report
+            </Button>,
+          ]}
+          width={480}
+        >
+          <div className="py-4">
+            <p className="text-gray-600 mb-4">
+              Select a date range to download the transaction report. The report
+              will be exported as an Excel file.
+            </p>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Date Range
+              </label>
+              <RangePicker
+                style={{ width: "100%" }}
+                value={reportDateRange}
+                onChange={(dates) =>
+                  setReportDateRange(dates as [dayjs.Dayjs, dayjs.Dayjs] | null)
+                }
+                format="YYYY-MM-DD"
+                placeholder={["Start Date", "End Date"]}
+              />
+            </div>
+          </div>
+        </Modal>
       </div>
     </div>
   );
